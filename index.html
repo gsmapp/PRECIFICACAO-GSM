@@ -1,0 +1,4528 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GSM Precificação &amp; Margens — Engenharia de Custos e Auditoria</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg-app: #d8dee6;
+      --bg-panel: #e6ebf1;
+      --bg-card: #ffffff;
+      --bg-subtle: #f1f4f8;
+      --bg-sidebar: #2b303a;
+      --bg-sidebar-hover: #363d4a;
+      --bg-sidebar-active: #1f232b;
+      --accent: #f26522;
+      --accent-dark: #c94c10;
+      --accent-soft: #fff2eb;
+      --border: #1e2229;
+      --border-light: #b8c2cf;
+      --text-main: #181c22;
+      --text-muted: #525d6c;
+      --text-sidebar: #e2e8f0;
+      --text-sidebar-muted: #9aa5b4;
+      --success: #15803d;
+      --success-bg: #dcfce7;
+      --warning: #b45309;
+      --warning-bg: #fef3c7;
+      --danger: #b91c1c;
+      --danger-bg: #fee2e2;
+      --info: #1d4ed8;
+      --info-bg: #dbeafe;
+      --radius: 8px;
+      --shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+      --sidebar-width: clamp(220px, 19vw, 275px);
+      --sidebar-group-font: clamp(10px, 0.72vw, 11.5px);
+      --sidebar-item-font: clamp(10.5px, 0.8vw, 12.2px);
+      --sidebar-badge-font: clamp(9px, 0.65vw, 10px);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100% !important;
+      max-width: 100% !important;
+      overflow-x: hidden !important;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg-app);
+      color: var(--text-main);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    body { min-height: 100dvh; }
+
+    .shell, .main, .topbar, .context-bar, .card, .page-header, .table-wrap {
+      max-width: 100% !important;
+    }
+
+    .shell { width: 100% !important; max-width: 100% !important; }
+
+    .main {
+      flex: 1 1 100% !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      min-width: 0 !important;
+      overflow-x: hidden !important;
+    }
+
+    .context-bar {
+      width: 100% !important;
+      max-width: 100% !important;
+      box-sizing: border-box !important;
+      overflow: hidden;
+    }
+
+    .context-group {
+      max-width: 100% !important;
+      min-width: 0 !important;
+      flex: 1 1 100% !important;
+    }
+
+    #activeProjectSelect {
+      width: 100% !important;
+      max-width: 100% !important;
+      min-width: 0 !important;
+      box-sizing: border-box !important;
+    }
+
+    .table-wrap { overflow-x: auto; }
+    table { table-layout: auto; }
+    td, th { word-break: break-word; }
+
+    /* Top Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      min-height: 58px;
+      flex-wrap: wrap;
+      padding: 8px 14px;
+      background: var(--accent);
+      border-bottom: 2px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      color: #ffffff;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .btn-menu {
+      background: var(--bg-sidebar);
+      color: #ffffff;
+      border: 2px solid var(--border);
+      border-radius: 6px;
+      height: 38px;
+      padding: 0 12px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-menu:hover { background: var(--bg-sidebar-active); }
+
+    .brand-box {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      opacity: 0.95;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .quick-nav {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .quick-btn {
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      border: 1.5px solid rgba(255, 255, 255, 0.55);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .quick-btn:hover, .quick-btn.active {
+      background: #ffffff;
+      color: var(--accent-dark);
+      border-color: var(--border);
+    }
+
+    /* Layout Shell */
+    .shell {
+      display: flex;
+      min-height: calc(100vh - 58px);
+      position: relative;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: var(--sidebar-width);
+      flex-shrink: 0;
+      background: var(--bg-sidebar);
+      color: var(--text-sidebar);
+      border-right: 2px solid var(--border);
+      padding: 10px 8px 22px 8px;
+      transition: transform 0.2s ease, width 0.2s ease;
+    }
+
+    .sidebar.collapsed { display: none; }
+
+    .nav-group {
+      margin-bottom: 8px;
+      border: 1px solid #434c5e;
+      border-radius: 7px;
+      overflow: hidden;
+      background: #232832;
+    }
+
+    .nav-group-header {
+      width: 100%;
+      background: #323946;
+      color: #ffffff;
+      border: none;
+      padding: 7px 9px;
+      font-size: var(--sidebar-group-font);
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .nav-group-header > span:first-child {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .nav-group-header:hover { background: #3d4656; }
+
+    .nav-group-header .tag-orange {
+      background: var(--accent);
+      color: #fff;
+      font-size: var(--sidebar-badge-font);
+      padding: 2px 5px;
+      border-radius: 4px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .nav-items {
+      display: flex;
+      flex-direction: column;
+      padding: 4px;
+      gap: 2px;
+    }
+
+    .nav-items.hidden { display: none; }
+
+    .nav-item {
+      background: transparent;
+      color: var(--text-sidebar);
+      border: 1px solid transparent;
+      border-radius: 5px;
+      padding: 6px 8px;
+      text-align: left;
+      font-size: var(--sidebar-item-font);
+      line-height: 1.25;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .nav-item > span:first-child {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .nav-item:hover {
+      background: var(--bg-sidebar-hover);
+      border-color: #4b5568;
+    }
+
+    .nav-item.active {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: #ffffff;
+      font-weight: 700;
+    }
+
+    .nav-badge {
+      font-size: var(--sidebar-badge-font);
+      padding: 1px 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Main Content */
+    .main {
+      flex: 1;
+      min-width: 0;
+      padding: 16px;
+      background: var(--bg-panel);
+    }
+
+    .page-header {
+      background: var(--bg-card);
+      border: 2px solid var(--border);
+      border-left: 7px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .page-title {
+      margin: 0 0 4px 0;
+      font-size: 19px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .page-desc {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-muted);
+      max-width: 860px;
+    }
+
+    .context-bar {
+      background: var(--bg-card);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      box-shadow: var(--shadow);
+    }
+
+    .context-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .context-label {
+      font-weight: 700;
+      font-size: 12px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    /* Cards & Grids */
+    .card {
+      background: var(--bg-card);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      border-bottom: 1.5px solid var(--border-light);
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill-step {
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 12px; }
+
+    /* KPI Box */
+    .kpi {
+      background: var(--bg-subtle);
+      border: 1.5px solid var(--border);
+      border-radius: 7px;
+      padding: 11px 12px;
+    }
+
+    .kpi.accent-border {
+      border-left: 5px solid var(--accent);
+      background: #fffdfb;
+    }
+
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+
+    .kpi-value {
+      font-size: 19px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .kpi-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    /* Form Fields */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(255px, 1fr));
+      gap: 12px;
+    }
+
+    .field-box {
+      background: var(--bg-subtle);
+      border: 1.5px solid var(--border-light);
+      border-radius: 7px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field-box:focus-within {
+      border-color: var(--accent);
+      background: #ffffff;
+    }
+
+    .field-label {
+      font-weight: 800;
+      font-size: 13px;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .field-unit {
+      font-size: 11px;
+      font-weight: 700;
+      background: #e2e8f0;
+      color: var(--text-main);
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    .field-help {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.38;
+    }
+
+    .field-help strong { color: var(--text-main); }
+
+    .input-split {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .input-split select {
+      width: 96px;
+      flex-shrink: 0;
+      font-weight: 700;
+    }
+
+    .input-split input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    input[type="text"],
+    input[type="email"],
+    input[type="password"],
+    input[type="number"],
+    input[type="date"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1.5px solid var(--border);
+      border-radius: 5px;
+      background: #ffffff;
+      color: var(--text-main);
+      font-size: 13.5px;
+      font-family: inherit;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(242, 101, 34, 0.22);
+    }
+
+    textarea {
+      min-height: 68px;
+      resize: vertical;
+    }
+
+    /* Buttons */
+    .btn {
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 13px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #ffffff;
+      color: var(--text-main);
+    }
+
+    .btn:hover { background: var(--bg-subtle); }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--border);
+    }
+
+    .btn-primary:hover { background: var(--accent-dark); }
+
+    .btn-dark {
+      background: var(--bg-sidebar);
+      color: #ffffff;
+      border-color: var(--border);
+    }
+
+    .btn-dark:hover { background: var(--bg-sidebar-active); }
+
+    .btn-danger {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border-color: var(--danger);
+    }
+
+    .btn-sm {
+      padding: 5px 9px;
+      font-size: 12px;
+    }
+
+    /* Tables */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1.5px solid var(--border);
+      border-radius: 7px;
+      background: #ffffff;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    th {
+      background: var(--bg-sidebar);
+      color: #ffffff;
+      text-align: left;
+      padding: 9px 10px;
+      font-weight: 700;
+      border-bottom: 2px solid var(--border);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 8px 10px;
+      border-bottom: 1px solid #d5dce6;
+      vertical-align: top;
+    }
+
+    tr:nth-child(even) td { background: #f8fafc; }
+
+    tr.total-row td {
+      background: #fff2eb;
+      font-weight: 800;
+      border-top: 2px solid var(--border);
+      border-bottom: 2px solid var(--border);
+    }
+
+    .num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .cell-note {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      line-height: 1.3;
+    }
+
+    /* Badges & Alerts */
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      border: 1px solid currentColor;
+      white-space: nowrap;
+    }
+
+    .badge-ok { background: var(--success-bg); color: var(--success); }
+    .badge-warn { background: var(--warning-bg); color: var(--warning); }
+    .badge-bad { background: var(--danger-bg); color: var(--danger); }
+    .badge-info { background: var(--info-bg); color: var(--info); }
+
+    .alert {
+      border: 1.5px solid var(--border);
+      border-left-width: 6px;
+      border-radius: 7px;
+      padding: 10px 13px;
+      margin-bottom: 12px;
+      font-size: 13px;
+    }
+
+    .alert-warn { background: var(--warning-bg); border-left-color: var(--warning); color: #451a03; }
+    .alert-bad { background: var(--danger-bg); border-left-color: var(--danger); color: #450a0a; }
+    .alert-info { background: var(--info-bg); border-left-color: var(--info); color: #172554; }
+    .alert-ok { background: var(--success-bg); border-left-color: var(--success); color: #052e16; }
+
+    .formula-box {
+      background: #1e2229;
+      color: #f8fafc;
+      border: 2px solid var(--border);
+      border-radius: 7px;
+      padding: 10px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+
+    .inline-edit-panel {
+      background: #fff7ed;
+      border: 2px solid var(--accent);
+      border-radius: 7px;
+      padding: 12px;
+      margin-top: 10px;
+    }
+
+    .actions-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .muted {
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 10px;
+      background: #e2e8f0;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: var(--accent);
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    /* Seletor de impressão de relatórios */
+    .print-selector-box {
+      background: var(--bg-subtle);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+
+    .print-check-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .print-check-item {
+      background: #ffffff;
+      border: 1.5px solid var(--border-light);
+      border-radius: 6px;
+      padding: 7px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .print-check-item input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .report-section.not-selected-for-print {
+      display: none;
+    }
+
+    .print-only-header {
+      display: none;
+    }
+
+    /* Modal Supabase Auth & Config */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-y: auto;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 520px;
+      background: var(--bg-card);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+
+    .config-collapse-box {
+      background: var(--bg-subtle);
+      border: 1.5px solid var(--border-light);
+      border-radius: 7px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+
+        @media (max-width: 900px) {
+      .sidebar {
+        position: fixed;
+        top: 58px; bottom: 0; left: 0;
+        z-index: 35;
+        width: min(78vw, 300px);
+        height: calc(100dvh - 58px);
+        max-height: calc(100dvh - 58px);
+        overflow-y: auto;
+        overflow-x: hidden;
+        box-shadow: 4px 0 18px rgba(0,0,0,0.28);
+        padding-bottom: 28px;
+      }
+      .sidebar.collapsed { transform: translateX(-100%); display: block; }
+      .nav-group { margin-bottom: 6px; }
+      .nav-item { white-space: normal; line-height: 1.3; }
+      .topbar { padding: 8px 10px; gap: 8px; }
+      .topbar-left { width: 100%; justify-content: space-between; }
+      .topbar-right { width: 100%; justify-content: flex-start; gap: 6px; }
+      .quick-nav { display: flex; flex-wrap: wrap; gap: 5px; width: 100%; }
+      .quick-btn {
+        flex: 1 1 auto; min-width: 0; padding: 6px 8px; font-size: 11px;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .brand-sub { display: none; }
+      .main {
+        padding: 12px 10px 24px 10px;
+        width: 100% !important; max-width: 100% !important; flex: 1 1 100% !important;
+      }
+      .context-bar { width: 100% !important; max-width: 100% !important; padding: 10px 10px; gap: 8px; }
+      .context-group { width: 100% !important; max-width: 100% !important; }
+      #activeProjectSelect { width: 100% !important; max-width: 100% !important; min-width: 0 !important; }
+    }
+
+    @media print {
+      .topbar, .sidebar, .context-bar, .no-print, .modal-backdrop {
+        display: none !important;
+      }
+      body {
+        background: #ffffff;
+      }
+      .main {
+        padding: 0;
+        background: #ffffff;
+      }
+      .card, .page-header {
+        box-shadow: none;
+        border: 1px solid #000;
+        break-inside: avoid;
+      }
+      .report-section.not-selected-for-print {
+        display: none !important;
+      }
+      .report-section.selected-for-print {
+        display: block !important;
+        break-inside: avoid;
+      }
+      .print-only-header {
+        display: block !important;
+        border-bottom: 2px solid #000;
+        padding-bottom: 8px;
+        margin-bottom: 12px;
+      }
+      #reportBody {
+        display: none !important;
+      }
+      #printBatchContainer .report-section.selected-for-print {
+        display: block !important;
+      }
+      #printBatchContainer .report-section.not-selected-for-print {
+        display: none !important;
+      }
+      .bar-track {
+        background: #e2e8f0 !important;
+        border: 1px solid #000 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .bar-fill {
+        background: #f26522 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button type="button" class="btn-menu" id="btnToggleSidebar" onclick="toggleSidebar()">
+        <span>☰</span>
+        <span>Menu</span>
+      </button>
+      <div class="brand-box">
+        <div class="brand-title">GSM PRECIFICAÇÃO &amp; MARGENS</div>
+        <div class="brand-sub">Markup, Margens, Parcelamento, Categorias, Escopo &amp; Relatórios</div>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <div class="quick-nav">
+        <button type="button" class="quick-btn" data-route="dashboard" onclick="navigateTo('dashboard')">Visão Geral</button>
+        <button type="button" class="quick-btn" data-route="markup-sim" onclick="navigateTo('markup-sim')">Simulador Markup</button>
+        <button type="button" class="quick-btn" data-route="installments" onclick="navigateTo('installments')">Parcelamento</button>
+        <button type="button" class="quick-btn" data-route="reports" onclick="navigateTo('reports')">Relatórios</button>
+      </div>
+      <button type="button" class="btn btn-dark btn-sm" id="btnAuthModal" onclick="openAuthModal()">Supabase / Cloud</button>
+      <button type="button" class="btn btn-dark btn-sm" onclick="saveCurrentProjectSnapshot()">Salvar Agora</button>
+    </div>
+  </header>
+
+  <div class="shell">
+    <!-- SIDEBAR HIERÁRQUICA -->
+    <aside class="sidebar" id="sidebar">
+      <div class="nav-group">
+        <button type="button" class="nav-group-header" onclick="toggleGroup('grp-0')">
+          <span>0. Visão Geral &amp; Projetos</span>
+          <span class="tag-orange">CRUD</span>
+        </button>
+        <div class="nav-items" id="grp-0">
+          <button type="button" class="nav-item" data-route="dashboard" onclick="navigateTo('dashboard')">
+            <span>Painel Executivo</span>
+            <span class="nav-badge" id="badgeProjectCount">0</span>
+          </button>
+          <button type="button" class="nav-item" data-route="projects-crud" onclick="navigateTo('projects-crud')">
+            <span>Cadastro / Edição de Projetos</span>
+            <span class="nav-badge">CRUD</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="nav-group">
+        <button type="button" class="nav-group-header" onclick="toggleGroup('grp-1')">
+          <span>1. Base de Custos Diretos (CD)</span>
+          <span class="tag-orange">CUSTO</span>
+        </button>
+        <div class="nav-items" id="grp-1">
+          <button type="button" class="nav-item" data-route="cd-items" onclick="navigateTo('cd-items')">
+            <span>Itens / Insumos Diretos</span>
+            <span class="nav-badge" id="badgeCostItems">0</span>
+          </button>
+          <button type="button" class="nav-item" data-route="cd-summary" onclick="navigateTo('cd-summary')">
+            <span>Perdas, Prazos &amp; Realizado</span>
+            <span class="nav-badge">CD</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="nav-group">
+        <button type="button" class="nav-group-header" onclick="toggleGroup('grp-2')">
+          <span>2. Percentuais sobre Venda (%V)</span>
+          <span class="tag-orange">%V</span>
+        </button>
+        <div class="nav-items" id="grp-2">
+          <button type="button" class="nav-item" data-route="pct-profiles" onclick="navigateTo('pct-profiles')">
+            <span>Perfis de Impostos e Estrutura</span>
+            <span class="nav-badge" id="badgePctSum">0%</span>
+          </button>
+          <button type="button" class="nav-item" data-route="pct-project" onclick="navigateTo('pct-project')">
+            <span>%V Aplicado ao Projeto Ativo</span>
+            <span class="nav-badge">META</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="nav-group">
+        <button type="button" class="nav-group-header" onclick="toggleGroup('grp-3')">
+          <span>3. Formação de Preço &amp; Escopo</span>
+          <span class="tag-orange">PREÇO</span>
+        </button>
+        <div class="nav-items" id="grp-3">
+          <button type="button" class="nav-item" data-route="markup-sim" onclick="navigateTo('markup-sim')">
+            <span>Markup, Prova Real &amp; Desconto</span>
+            <span class="nav-badge">SIM</span>
+          </button>
+          <button type="button" class="nav-item" data-route="installments" onclick="navigateTo('installments')">
+            <span>Parcelamento &amp; Custo Financeiro</span>
+            <span class="nav-badge" id="badgeInstallments">1x</span>
+          </button>
+          <button type="button" class="nav-item" data-route="scope-validity" onclick="navigateTo('scope-validity')">
+            <span>Validade, Reajuste &amp; Fora de Escopo</span>
+            <span class="nav-badge" id="badgeScopeCount">0</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="nav-group">
+        <button type="button" class="nav-group-header" onclick="toggleGroup('grp-4')">
+          <span>4. Auditoria &amp; Relatórios</span>
+          <span class="tag-orange">REL</span>
+        </button>
+        <div class="nav-items" id="grp-4">
+          <button type="button" class="nav-item" data-route="reports" data-report="markup" onclick="navigateTo('reports', 'markup')">
+            <span>Relatório de Markup</span>
+          </button>
+          <button type="button" class="nav-item" data-route="reports" data-report="gross" onclick="navigateTo('reports', 'gross')">
+            <span>Relatório de Margem Bruta</span>
+          </button>
+          <button type="button" class="nav-item" data-route="reports" data-report="contribution" onclick="navigateTo('reports', 'contribution')">
+            <span>Relatório de Margem Contribuição</span>
+          </button>
+          <button type="button" class="nav-item" data-route="reports" data-report="net" onclick="navigateTo('reports', 'net')">
+            <span>Relatório de Margem Líquida</span>
+          </button>
+          <button type="button" class="nav-item" data-route="reports" data-report="installments-impact" onclick="navigateTo('reports', 'installments-impact')">
+            <span>Relatório Parcelamento &amp; Finanças</span>
+          </button>
+          <button type="button" class="nav-item" data-route="reports" data-report="breakeven" onclick="navigateTo('reports', 'breakeven')">
+            <span>Relatório de Ponto de Equilíbrio</span>
+          </button>
+          <button type="button" class="nav-item" data-route="reports" data-report="variance" onclick="navigateTo('reports', 'variance')">
+            <span>Relatório Orçado vs. Realizado</span>
+          </button>
+          <button type="button" class="nav-item" data-route="reports" data-report="by-category" onclick="navigateTo('reports', 'by-category')">
+            <span>Relatório por Categoria de Custo</span>
+          </button>
+          <button type="button" class="nav-item" data-route="reports" data-report="scope" onclick="navigateTo('reports', 'scope')">
+            <span>Relatório Proposta, Prazo &amp; Escopo</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="nav-group">
+        <button type="button" class="nav-group-header" onclick="toggleGroup('grp-5')">
+          <span>5. Dados, Backup &amp; Cloud</span>
+          <span class="tag-orange">SQL/JSON</span>
+        </button>
+        <div class="nav-items" id="grp-5">
+          <button type="button" class="nav-item" data-route="backup" onclick="navigateTo('backup')">
+            <span>Supabase, SQL &amp; Backup JSON</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ÁREA PRINCIPAL -->
+    <main class="main" id="mainContent">
+      <div class="context-bar no-print">
+        <div class="context-group">
+          <span class="context-label">Projeto Ativo:</span>
+          <select id="activeProjectSelect" onchange="changeActiveProject(this.value)"></select>
+          <button type="button" class="btn btn-primary btn-sm" onclick="createNewProject()">+ Novo Projeto</button>
+        </div>
+        <div class="context-group" id="activeProjectSummaryMini"></div>
+      </div>
+
+      <div id="viewContainer"></div>
+    </main>
+  </div>
+
+  <!-- MODAL CONFIGURAÇÃO & LOGIN SUPABASE -->
+  <div class="modal-backdrop" id="authModalBackdrop" onclick="if(event.target===this)closeAuthModal()">
+    <div class="modal-card">
+      <div class="card-header" style="margin-bottom:10px;padding-bottom:8px;">
+        <h3 class="card-title" id="authModalTitle">Conexão e Acesso Supabase</h3>
+        <button type="button" class="btn btn-sm" onclick="closeAuthModal()">✕</button>
+      </div>
+
+      <div id="authStatusBox" class="alert alert-info" style="margin-bottom:10px;"></div>
+
+      <!-- SEÇÃO DE CADASTRO DAS CREDENCIAIS DO SERVIDOR SUPABASE -->
+      <div class="config-collapse-box">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+          <strong style="font-size:12.5px;">1. Credenciais do Projeto Supabase</strong>
+          <button type="button" class="btn btn-sm" onclick="navigateTo('backup'); closeAuthModal();">Ver Script SQL</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div>
+            <label class="field-label" for="modalSbUrlInput" style="font-size:12px;">Project URL (SUPABASE_URL)</label>
+            <input id="modalSbUrlInput" type="text" placeholder="https://seu-projeto.supabase.co" />
+          </div>
+          <div>
+            <label class="field-label" for="modalSbKeyInput" style="font-size:12px;">Anon / Publishable Key</label>
+            <input id="modalSbKeyInput" type="password" placeholder="eyJhbGci... ou sb_publishable_..." />
+          </div>
+          <div class="actions-row">
+            <button type="button" class="btn btn-primary btn-sm" onclick="saveSupabaseCredentialsFromModal()">Salvar Conexão</button>
+            <button type="button" class="btn btn-sm" onclick="manualPullAndSync()">Sincronizar Agora</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="clearSupabaseCredentials()">Limpar</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SEÇÃO DE LOGIN / CADASTRO DE USUÁRIO -->
+      <div id="authFormFields" style="display:flex;flex-direction:column;gap:10px;">
+        <strong style="font-size:12.5px;">2. Autenticação do Usuário (E-mail e Senha)</strong>
+        <div id="authNomeWrap" style="display:none;">
+          <label class="field-label" for="authNomeInput">Nome Completo</label>
+          <input id="authNomeInput" type="text" placeholder="Ex.: Responsável GSM" />
+        </div>
+        <div>
+          <label class="field-label" for="authEmailInput">E-mail</label>
+          <input id="authEmailInput" type="email" placeholder="usuario@empresa.com" />
+        </div>
+        <div>
+          <label class="field-label" for="authPasswordInput">Senha</label>
+          <input id="authPasswordInput" type="password" placeholder="Mínimo 6 caracteres" onkeydown="if(event.key==='Enter')submitSupabaseAuth()" />
+        </div>
+
+        <div class="actions-row">
+          <button type="button" class="btn btn-primary" id="btnAuthPrimary" onclick="submitSupabaseAuth()">Entrar</button>
+          <button type="button" class="btn" id="btnAuthToggleMode" onclick="toggleAuthMode()">Criar conta</button>
+          <button type="button" class="btn btn-dark" onclick="pushStateToCloud(true)">Enviar Local &rarr; Nuvem</button>
+          <button type="button" class="btn" onclick="pullStateFromCloud(true)">Baixar Nuvem &rarr; Local</button>
+          <button type="button" class="btn btn-danger btn-sm" id="btnAuthLogout" style="display:none;" onclick="logoutSupabase()">Sair</button>
+        </div>
+      </div>
+      <p id="authFeedbackMsg" class="muted" style="margin:10px 0 0 0;font-weight:700;"></p>
+    </div>
+  </div>
+
+  <script>
+    // ==================== CAMADA SUPABASE REFEITA DO ZERO ====================
+    const SB_CONFIG_STORAGE_KEY = "gsm_precificacao_supabase_cfg_v2";
+
+    const SUPABASE_SCHEMA_SQL = `-- =====================================================================
+-- GSM PRECIFICAÇÃO & MARGENS — RECONSTRUÇÃO COMPLETA DO BANCO (Supabase)
+-- Execute no SQL Editor do Supabase. ATENÇÃO: apaga e recria as tabelas.
+-- =====================================================================
+
+-- 0) Limpeza total (corrige schema corrompido)
+drop trigger if exists on_auth_user_created_gsm on auth.users;
+drop function if exists public.handle_new_gsm_user() cascade;
+drop function if exists public.gsm_is_approved(uuid) cascade;
+drop function if exists public.gsm_touch_updated_at() cascade;
+drop table if exists public.gsm_state cascade;
+drop table if exists public.profiles cascade;
+
+-- 1) Permissões de schema
+grant usage on schema public to anon, authenticated;
+
+-- 2) Tabela de perfis vinculada ao auth.users
+create table public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  email text not null default '',
+  nome text not null default '',
+  role text not null default 'user',
+  aprovado boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.profiles enable row level security;
+grant select, insert, update on public.profiles to authenticated;
+
+create policy profiles_select_own on public.profiles
+  for select to authenticated using (auth.uid() = id);
+
+create policy profiles_insert_own on public.profiles
+  for insert to authenticated with check (auth.uid() = id);
+
+create policy profiles_update_own on public.profiles
+  for update to authenticated
+  using (auth.uid() = id) with check (auth.uid() = id);
+
+-- 3) Função auxiliar (security definer) — evita recursão de RLS
+create or replace function public.gsm_is_approved(uid uuid)
+returns boolean
+language sql
+security definer
+set search_path = public
+stable
+as $$
+  select coalesce((select p.aprovado from public.profiles p where p.id = uid), true);
+$$;
+
+revoke all on function public.gsm_is_approved(uuid) from public;
+grant execute on function public.gsm_is_approved(uuid) to authenticated;
+
+-- 4) Trigger: cria perfil automaticamente ao cadastrar usuário
+create or replace function public.handle_new_gsm_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.profiles (id, email, nome, role, aprovado)
+  values (
+    new.id,
+    coalesce(new.email, ''),
+    coalesce(new.raw_user_meta_data->>'nome', ''),
+    'user',
+    true
+  )
+  on conflict (id) do update
+    set email = excluded.email,
+        updated_at = now();
+  return new;
+end;
+$$;
+
+create trigger on_auth_user_created_gsm
+  after insert on auth.users
+  for each row execute function public.handle_new_gsm_user();
+
+-- 5) Backfill: cria perfil para usuários já existentes no Auth
+insert into public.profiles (id, email, nome, role, aprovado)
+select
+  u.id,
+  coalesce(u.email, ''),
+  coalesce(u.raw_user_meta_data->>'nome', ''),
+  'user',
+  true
+from auth.users u
+on conflict (id) do update
+  set aprovado = true,
+      updated_at = now();
+
+-- 6) Tabela de estado/projetos isolada por usuário
+create table public.gsm_state (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  active_route text,
+  active_report text,
+  active_project_id text,
+  profiles_json jsonb not null default '[]'::jsonb,
+  projects_json jsonb not null default '[]'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.gsm_state enable row level security;
+grant select, insert, update, delete on public.gsm_state to authenticated;
+
+create policy gsm_state_select_own on public.gsm_state
+  for select to authenticated
+  using (auth.uid() = user_id and public.gsm_is_approved(auth.uid()));
+
+create policy gsm_state_insert_own on public.gsm_state
+  for insert to authenticated
+  with check (auth.uid() = user_id and public.gsm_is_approved(auth.uid()));
+
+create policy gsm_state_update_own on public.gsm_state
+  for update to authenticated
+  using (auth.uid() = user_id and public.gsm_is_approved(auth.uid()))
+  with check (auth.uid() = user_id and public.gsm_is_approved(auth.uid()));
+
+create policy gsm_state_delete_own on public.gsm_state
+  for delete to authenticated
+  using (auth.uid() = user_id);
+
+-- 7) Índice e updated_at automático
+create index if not exists gsm_state_updated_at_idx
+  on public.gsm_state (updated_at desc);
+
+create or replace function public.gsm_touch_updated_at()
+returns trigger
+language plpgsql
+as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+drop trigger if exists gsm_state_touch on public.gsm_state;
+create trigger gsm_state_touch
+  before update on public.gsm_state
+  for each row execute function public.gsm_touch_updated_at();
+
+-- 8) Recarrega o cache do PostgREST (evita "schema cache" desatualizado)
+notify pgrst, 'reload schema';
+`;
+
+    const SbCloud = {
+      url: "",
+      anonKey: "",
+      client: null,
+      authSub: null,
+      session: null,
+      profile: null,
+      lastError: "",
+      lastSyncAt: "",
+      busy: false,
+      autoSaveTimer: null,
+      isSignUpMode: false,
+
+      loadConfig() {
+        try {
+          const raw = localStorage.getItem(SB_CONFIG_STORAGE_KEY) || localStorage.getItem("gsm_precificacao_supabase_cfg_v1");
+          if (!raw) return { url: "", anonKey: "" };
+          const parsed = JSON.parse(raw);
+          return {
+            url: String(parsed.url || "").trim().replace(/\/+$/, ""),
+            anonKey: String(parsed.anonKey || "").trim()
+          };
+        } catch (_) {
+          return { url: "", anonKey: "" };
+        }
+      },
+
+      isReady() {
+        return Boolean(this.client);
+      },
+
+      isAuthenticated() {
+        return Boolean(this.client && this.session && this.session.user);
+      },
+
+      canSync() {
+        if (!this.isAuthenticated()) return false;
+        if (this.profile && this.profile.aprovado === false) return false;
+        return true;
+      },
+
+      init() {
+        const cfg = this.loadConfig();
+        this.url = cfg.url;
+        this.anonKey = cfg.anonKey;
+
+        if (this.authSub && typeof this.authSub.unsubscribe === "function") {
+          try { this.authSub.unsubscribe(); } catch (_) {}
+          this.authSub = null;
+        }
+
+        const validUrl = /^https:\/\/[^\s/$.?#].[^\s]*$/i.test(this.url);
+        const validKey = this.anonKey.length >= 20;
+
+        if (typeof window.supabase !== "undefined" && validUrl && validKey) {
+          this.client = window.supabase.createClient(this.url, this.anonKey, {
+            auth: {
+              persistSession: true,
+              autoRefreshToken: true,
+              detectSessionInUrl: true
+            }
+          });
+          const { data } = this.client.auth.onAuthStateChange((event, session) => {
+            this.session = session || null;
+            if (event === "SIGNED_OUT") {
+              this.profile = null;
+              this.lastError = "";
+              updateAuthModalUI();
+              updateBadges();
+            } else if (event === "TOKEN_REFRESHED" || event === "INITIAL_SESSION") {
+              this.bootstrapSession(false);
+            }
+          });
+          this.authSub = data?.subscription || null;
+        } else {
+          this.client = null;
+          this.session = null;
+          this.profile = null;
+          this.lastError = "";
+        }
+      },
+
+      setFeedback(msg) {
+        const fb1 = document.getElementById("authFeedbackMsg");
+        const fb2 = document.getElementById("pageSbFeedback");
+        if (fb1) fb1.textContent = msg;
+        if (fb2) fb2.textContent = msg;
+      },
+
+      async ensureProfile() {
+        if (!this.isAuthenticated()) return null;
+        const uid = this.session.user.id;
+        const email = this.session.user.email || "";
+        const nome = this.session.user.user_metadata?.nome || "";
+
+        const { data: existing, error: selErr } = await this.client
+          .from("profiles")
+          .select("id, email, nome, role, aprovado")
+          .eq("id", uid)
+          .maybeSingle();
+
+        if (selErr) {
+          throw new Error("Erro ao consultar profiles: " + selErr.message);
+        }
+
+        if (existing) {
+          this.profile = existing;
+          return existing;
+        }
+
+        const { data: inserted, error: insErr } = await this.client
+          .from("profiles")
+          .upsert({
+            id: uid,
+            email,
+            nome,
+            role: "user",
+            aprovado: true
+          }, { onConflict: "id" })
+          .select("id, email, nome, role, aprovado")
+          .single();
+
+        if (insErr) {
+          throw new Error("Erro ao criar perfil em profiles: " + insErr.message);
+        }
+
+        this.profile = inserted;
+        return inserted;
+      },
+
+      async bootstrapSession(interactive = false) {
+        if (!this.isReady() || this.busy) return;
+        this.busy = true;
+        this.lastError = "";
+
+        try {
+          const { data: sessData, error: sessErr } = await this.client.auth.getSession();
+          if (sessErr) {
+            this.lastError = sessErr.message;
+            if (interactive) this.setFeedback("Erro de sessão: " + sessErr.message);
+            return;
+          }
+
+          this.session = sessData?.session || null;
+          if (!this.session) {
+            this.profile = null;
+            if (interactive) this.setFeedback("Nenhum usuário autenticado no momento.");
+            return;
+          }
+
+          await this.ensureProfile();
+
+          if (!this.canSync()) {
+            if (interactive) this.setFeedback("Usuário bloqueado (aprovado = false na tabela profiles).");
+            return;
+          }
+
+          const pulled = await this.pull(false);
+          if (!pulled) {
+            await this.push(false);
+          }
+
+          if (interactive) {
+            this.setFeedback("Autenticado e sincronizado com sucesso no Supabase!");
+          }
+        } catch (err) {
+          this.lastError = err?.message || String(err);
+          if (interactive) this.setFeedback(this.lastError);
+        } finally {
+          this.busy = false;
+          updateAuthModalUI();
+          updateBadges();
+          if (state.activeRoute === "backup") renderAll();
+        }
+      },
+
+      async pull(interactive = true) {
+        if (!this.canSync()) {
+          if (interactive) this.setFeedback("Faça login no Supabase antes de baixar dados.");
+          return false;
+        }
+        this.lastError = "";
+        const uid = this.session.user.id;
+
+        const { data, error } = await this.client
+          .from("gsm_state")
+          .select("active_route, active_report, active_project_id, profiles_json, projects_json, updated_at")
+          .eq("user_id", uid)
+          .maybeSingle();
+
+        if (error) {
+          this.lastError = "Erro ao ler gsm_state: " + error.message;
+          if (interactive) this.setFeedback(this.lastError);
+          updateAuthModalUI();
+          return false;
+        }
+
+        if (data && Array.isArray(data.projects_json) && data.projects_json.length > 0) {
+          state.projects = data.projects_json;
+          if (Array.isArray(data.profiles_json) && data.profiles_json.length > 0) {
+            state.profiles = data.profiles_json;
+          }
+          state.activeProjectId = data.active_project_id || state.projects[0].id;
+          this.lastSyncAt = new Date().toLocaleTimeString("pt-BR");
+          persistState(true);
+          renderAll();
+          if (interactive) this.setFeedback("Dados baixados da nuvem com sucesso (" + this.lastSyncAt + ")!");
+          return true;
+        }
+
+        if (interactive) this.setFeedback("Nenhum dado encontrado na nuvem ainda para este usuário.");
+        return false;
+      },
+
+      async push(interactive = true) {
+        if (!this.canSync()) {
+          if (interactive) this.setFeedback("Faça login no Supabase antes de enviar dados.");
+          return false;
+        }
+        this.lastError = "";
+        const uid = this.session.user.id;
+
+        const payload = {
+          user_id: uid,
+          active_route: state.activeRoute,
+          active_report: state.activeReport,
+          active_project_id: state.activeProjectId,
+          profiles_json: state.profiles,
+          projects_json: state.projects,
+          updated_at: new Date().toISOString()
+        };
+
+        const { error } = await this.client
+          .from("gsm_state")
+          .upsert(payload, { onConflict: "user_id" });
+
+        if (error) {
+          this.lastError = "Erro ao gravar gsm_state: " + error.message;
+          if (interactive) this.setFeedback(this.lastError);
+          updateAuthModalUI();
+          return false;
+        }
+
+        this.lastSyncAt = new Date().toLocaleTimeString("pt-BR");
+        if (interactive) this.setFeedback("Dados enviados para a nuvem com sucesso (" + this.lastSyncAt + ")!");
+        updateAuthModalUI();
+        updateBadges();
+        return true;
+      },
+
+      scheduleAutoPush() {
+        if (!this.canSync()) return;
+        if (this.autoSaveTimer) clearTimeout(this.autoSaveTimer);
+        this.autoSaveTimer = setTimeout(() => {
+          this.push(false);
+        }, 1500);
+      }
+    };
+
+    SbCloud.init();
+
+    function saveSupabaseCredentials(url, anonKey) {
+      const cleanUrl = String(url || "").trim().replace(/\/+$/, "");
+      const cleanKey = String(anonKey || "").trim();
+      if (!cleanUrl || !cleanKey) {
+        SbCloud.setFeedback("Informe a Project URL e a Anon/Publishable Key do Supabase.");
+        return;
+      }
+      localStorage.setItem(SB_CONFIG_STORAGE_KEY, JSON.stringify({ url: cleanUrl, anonKey: cleanKey }));
+      SbCloud.init();
+      updateAuthModalUI();
+      updateBadges();
+      if (state.activeRoute === "backup") renderAll();
+
+      if (SbCloud.isReady()) {
+        SbCloud.setFeedback("Conexão salva! Verificando sessão...");
+        SbCloud.bootstrapSession(true);
+      } else {
+        SbCloud.setFeedback("URL ou chave inválida. Verifique se começa com https:// e cole a chave completa.");
+      }
+    }
+
+    function saveSupabaseCredentialsFromModal() {
+      saveSupabaseCredentials(
+        document.getElementById("modalSbUrlInput")?.value || "",
+        document.getElementById("modalSbKeyInput")?.value || ""
+      );
+    }
+
+    function saveSupabaseCredentialsFromBackupPage() {
+      saveSupabaseCredentials(
+        document.getElementById("pageSbUrlInput")?.value || "",
+        document.getElementById("pageSbKeyInput")?.value || ""
+      );
+    }
+
+    function clearSupabaseCredentials() {
+      localStorage.removeItem(SB_CONFIG_STORAGE_KEY);
+      localStorage.removeItem("gsm_precificacao_supabase_cfg_v1");
+      SbCloud.init();
+      updateAuthModalUI();
+      updateBadges();
+      if (state.activeRoute === "backup") renderAll();
+      SbCloud.setFeedback("Credenciais removidas. Modo local ativo.");
+    }
+
+    function openAuthModal() {
+      const urlInput = document.getElementById("modalSbUrlInput");
+      const keyInput = document.getElementById("modalSbKeyInput");
+      if (urlInput) urlInput.value = SbCloud.url || "";
+      if (keyInput) keyInput.value = SbCloud.anonKey || "";
+      updateAuthModalUI();
+      document.getElementById("authModalBackdrop").classList.add("open");
+    }
+
+    function closeAuthModal() {
+      document.getElementById("authModalBackdrop").classList.remove("open");
+    }
+
+    function toggleAuthMode() {
+      SbCloud.isSignUpMode = !SbCloud.isSignUpMode;
+      SbCloud.setFeedback("");
+      updateAuthModalUI();
+    }
+
+    function updateAuthModalUI() {
+      const statusBox = document.getElementById("authStatusBox");
+      const nomeWrap = document.getElementById("authNomeWrap");
+      const btnPrimary = document.getElementById("btnAuthPrimary");
+      const btnToggle = document.getElementById("btnAuthToggleMode");
+      const btnLogout = document.getElementById("btnAuthLogout");
+      const title = document.getElementById("authModalTitle");
+
+      if (!statusBox) return;
+
+      nomeWrap.style.display = SbCloud.isSignUpMode ? "block" : "none";
+      btnPrimary.textContent = SbCloud.isSignUpMode ? "Cadastrar Conta" : "Entrar";
+      btnToggle.textContent = SbCloud.isSignUpMode ? "Já tenho conta" : "Criar conta";
+
+      if (!SbCloud.isReady()) {
+        title.textContent = "1. Configurar Servidor Supabase";
+        statusBox.className = "alert alert-warn";
+        statusBox.innerHTML = "<strong>Servidor não configurado:</strong> Cole abaixo a <strong>Project URL</strong> e a <strong>Anon/Publishable Key</strong> do Supabase e clique em <em>Salvar Conexão</em>.";
+        btnLogout.style.display = "none";
+        return;
+      }
+
+      if (!SbCloud.isAuthenticated()) {
+        title.textContent = SbCloud.isSignUpMode ? "Cadastro no Supabase" : "Login no Supabase";
+        statusBox.className = "alert alert-info";
+        statusBox.innerHTML = "Servidor conectado! Entre com e-mail e senha para ativar a sincronização automática em nuvem.";
+        btnLogout.style.display = "none";
+        return;
+      }
+
+      btnLogout.style.display = "inline-flex";
+      const email = SbCloud.session.user.email || "";
+
+      if (SbCloud.lastError) {
+        title.textContent = "Conectado com Erro de Banco/SQL";
+        statusBox.className = "alert alert-bad";
+        statusBox.innerHTML = `Logado como <strong>${escapeHtml(email)}</strong>, mas o banco retornou: <code>${escapeHtml(SbCloud.lastError)}</code>. Execute o Script SQL atualizado na Aba 5.`;
+      } else if (SbCloud.canSync()) {
+        title.textContent = "Sincronização em Nuvem Ativa";
+        statusBox.className = "alert alert-ok";
+        statusBox.innerHTML = `Logado como <strong>${escapeHtml(email)}</strong> — <span class="badge badge-ok">CLOUD ATIVO</span>${SbCloud.lastSyncAt ? ` (Última sinc.: ${escapeHtml(SbCloud.lastSyncAt)})` : ""}`;
+      } else {
+        title.textContent = "Acesso Restrito";
+        statusBox.className = "alert alert-warn";
+        statusBox.innerHTML = `Logado como <strong>${escapeHtml(email)}</strong>, mas <code>aprovado = false</code> na tabela <code>profiles</code>.`;
+      }
+    }
+
+    async function submitSupabaseAuth() {
+      const btnPrimary = document.getElementById("btnAuthPrimary");
+      SbCloud.setFeedback("");
+
+      if (!SbCloud.isReady()) {
+        SbCloud.setFeedback("Salve a Project URL e a Key no bloco 1 acima antes de entrar.");
+        return;
+      }
+
+      const email = (document.getElementById("authEmailInput")?.value || "").trim();
+      const password = document.getElementById("authPasswordInput")?.value || "";
+      const nome = (document.getElementById("authNomeInput")?.value || "").trim();
+
+      if (!email || !password) {
+        SbCloud.setFeedback("Preencha e-mail e senha.");
+        return;
+      }
+
+      if (btnPrimary) btnPrimary.disabled = true;
+      SbCloud.setFeedback(SbCloud.isSignUpMode ? "Criando conta..." : "Autenticando...");
+
+      try {
+        if (SbCloud.isSignUpMode) {
+          const { data, error } = await SbCloud.client.auth.signUp({
+            email,
+            password,
+            options: { data: { nome } }
+          });
+
+          if (error) {
+            SbCloud.setFeedback("Erro no cadastro: " + error.message);
+            return;
+          }
+
+          if (data?.session) {
+            SbCloud.session = data.session;
+            await SbCloud.bootstrapSession(true);
+          } else {
+            SbCloud.setFeedback("Cadastro criado! Confirme o link enviado no e-mail (ou desative 'Confirm email' em Authentication > Providers > Email no Supabase) e clique em Entrar.");
+          }
+          return;
+        }
+
+        const { data, error } = await SbCloud.client.auth.signInWithPassword({ email, password });
+
+        if (error) {
+          if (error.message && error.message.toLowerCase().includes("email not confirmed")) {
+            SbCloud.setFeedback("E-mail não confirmado. Confirme no link recebido ou desative 'Confirm email' em Authentication > Providers > Email no Supabase.");
+          } else {
+            SbCloud.setFeedback("Erro no login: " + error.message);
+          }
+          return;
+        }
+
+        SbCloud.session = data?.session || null;
+        await SbCloud.bootstrapSession(true);
+      } catch (err) {
+        SbCloud.setFeedback("Erro inesperado: " + (err?.message || String(err)));
+      } finally {
+        if (btnPrimary) btnPrimary.disabled = false;
+      }
+    }
+
+    async function logoutSupabase() {
+      if (!SbCloud.client) return;
+      await SbCloud.client.auth.signOut();
+      SbCloud.session = null;
+      SbCloud.profile = null;
+      SbCloud.lastError = "";
+      SbCloud.lastSyncAt = "";
+      updateAuthModalUI();
+      updateBadges();
+      if (state.activeRoute === "backup") renderAll();
+      SbCloud.setFeedback("Sessão encerrada.");
+    }
+
+    async function manualPullAndSync() {
+      await SbCloud.bootstrapSession(true);
+    }
+
+    async function pushStateToCloud(interactive = true) {
+      await SbCloud.push(interactive);
+    }
+
+    async function pullStateFromCloud(interactive = true) {
+      await SbCloud.pull(interactive);
+    }
+
+    function copySupabaseSql() {
+      const ta = document.getElementById("supabaseSqlArea");
+      const fb = document.getElementById("sqlCopyFeedback");
+      const text = ta ? ta.value : SUPABASE_SCHEMA_SQL;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          if (fb) fb.textContent = "Script SQL copiado para a área de transferência!";
+        }).catch(() => {
+          if (ta) { ta.select(); document.execCommand("copy"); }
+          if (fb) fb.textContent = "Script SQL copiado!";
+        });
+      } else {
+        if (ta) { ta.select(); document.execCommand("copy"); }
+        if (fb) fb.textContent = "Script SQL copiado!";
+      }
+    }
+
+    // ==================== ESTADO & CÁLCULOS DO APLICATIVO ====================
+
+    const STORAGE_KEY = "gsm_precificacao_margens_v2_6";
+
+    const COST_CATEGORIES = [
+      "Material / Insumo",
+      "Mão de Obra Direta",
+      "Terceiros / Subcontratação",
+      "Deslocamento / Logística",
+      "Equipamento / Locação",
+      "Reserva de Perda / Retrabalho"
+    ];
+
+    const REPORT_CATALOG = [
+      { id: "markup", title: "1. Markup & Formação de Preço", short: "Markup" },
+      { id: "gross", title: "2. Margem Bruta", short: "Margem Bruta" },
+      { id: "contribution", title: "3. Margem de Contribuição", short: "Contribuição" },
+      { id: "net", title: "4. Margem Líquida Real & Ajustada", short: "Margem Líquida" },
+      { id: "installments-impact", title: "5. Parcelamento, Entrada & Custo Financeiro", short: "Parcelamento" },
+      { id: "breakeven", title: "6. Ponto de Equilíbrio (Break-Even)", short: "Ponto de Equilíbrio" },
+      { id: "variance", title: "7. Orçado vs. Realizado (Item a Item)", short: "Orçado vs. Realizado" },
+      { id: "by-category", title: "8. Custos por Categoria", short: "Por Categoria" },
+      { id: "scope", title: "9. Proposta, Prazo, Reajuste & Fora de Escopo", short: "Proposta & Escopo" }
+    ];
+
+    const DEFAULT_STATE = {
+      activeRoute: "dashboard",
+      activeReport: "markup",
+      activeProjectId: "proj-1",
+      selectedPrintReports: REPORT_CATALOG.map(r => r.id),
+      showPrintSelectorPanel: false,
+      editingCostItemId: null,
+      editingExclusionId: null,
+      editingProfileId: null,
+      profiles: [
+        {
+          id: "prof-servicos",
+          name: "Serviços Técnicos & Manutenção (Simples)",
+          taxPct: 8.5,
+          feePct: 1.5,
+          commPct: 3.0,
+          fixedPct: 14.0,
+          targetNetPct: 15.0,
+          notes: "Perfil padrão para serviços com alíquota efetiva de 8,5%, taxa de recebimento de 1,5%, comissão de 3% e rateio de estrutura fixa de 14%."
+        },
+        {
+          id: "prof-fornecimento",
+          name: "Fornecimento + Instalação / Equipamentos",
+          taxPct: 11.0,
+          feePct: 2.0,
+          commPct: 4.0,
+          fixedPct: 12.0,
+          targetNetPct: 18.0,
+          notes: "Perfil para operações com maior carga tributária combinada e maior exigência de retorno sobre capital."
+        }
+      ],
+      projects: [
+        {
+          id: "proj-1",
+          code: "ORC-2026-014",
+          name: "Instalação e Comissionamento de Controle de Acesso — Unidade Sul",
+          client: "Condomínio empresarial Horizonte Sul",
+          status: "Em Execução",
+          issueDate: "2026-12-01",
+          validityDays: 15,
+          paymentTerm: "Entrada + 3x no boleto/cartão",
+          readjustRule: "Reajuste automático pelo índice INPC ou cotação do fornecedor se a aprovação ocorrer após a validade ou houver variação cambial/insumo superior a 5%.",
+          notes: "Projeto com exigência de vistoria noturna parcial e teste de contingência.",
+          profileId: "prof-servicos",
+          budgetLossPct: 5.0,
+          closedPrice: 9209.02,
+          discountSimPct: 0,
+          executionDays: 4,
+          monthlyFixedCostRef: 18500,
+          downPaymentType: "money",
+          downPaymentValue: 0,
+          installmentsCount: 3,
+          firstDueDays: 15,
+          intervalDays: 30,
+          monthlyCapitalCostPct: 2.5,
+          passInterestToClient: false,
+          clientInterestPct: 0,
+          costItems: [
+            { id: "ci-1", description: "Controladoras, leitores e fontes nobreak", category: "Material / Insumo", unit: "cj", qty: 2, budgetUnit: 1350, realizedUnit: 1380 },
+            { id: "ci-2", description: "Cabo blindado, eletrodutos e fixadores", category: "Material / Insumo", unit: "vb", qty: 1, budgetUnit: 500, realizedUnit: 620 },
+            { id: "ci-3", description: "Técnicos instaladores (diárias + encargos)", category: "Mão de Obra Direta", unit: "diária", qty: 6, budgetUnit: 300, realizedUnit: 340 },
+            { id: "ci-4", description: "Deslocamento urbano e logística de ferramental", category: "Deslocamento / Logística", unit: "vb", qty: 1, budgetUnit: 350, realizedUnit: 410 }
+          ],
+          exclusions: [
+            { id: "ex-1", title: "Obra civil de alvenaria ou recomposição de piso", detail: "Aberturas estruturais, cortes em concreto armado ou recomposição de revestimentos não incluídos; se solicitados, serão orçados à parte via aditivo." },
+            { id: "ex-2", title: "Infraestrutura elétrica de rede estabilizada até o ponto", detail: "Ponto elétrico 110V/220V deve estar disponível a até 3 metros do local de instalação." },
+            { id: "ex-3", title: "Horas extras noturnas ou domingos não previstos", detail: "Execução fora do horário comercial padrão (seg-sex 8h-18h) exige aprovação prévia e acréscimo correspondente." }
+          ]
+        },
+        {
+          id: "proj-2",
+          code: "ORC-2026-019",
+          name: "Adequação de Bancadas Industriais e Estrutura Metálica",
+          client: "Oficina & Logística Boa Vista",
+          status: "Orçado",
+          issueDate: "2026-11-10",
+          validityDays: 10,
+          paymentTerm: "50% entrada + 50% na entrega",
+          readjustRule: "Validade estrita de 10 dias corridos devido à oscilação do aço e insumos de solda.",
+          notes: "Proposta em análise pelo setor de compras do cliente.",
+          profileId: "prof-fornecimento",
+          budgetLossPct: 6.0,
+          closedPrice: 14800.00,
+          discountSimPct: 5,
+          executionDays: 6,
+          monthlyFixedCostRef: 18500,
+          downPaymentType: "percent",
+          downPaymentValue: 50,
+          installmentsCount: 1,
+          firstDueDays: 30,
+          intervalDays: 30,
+          monthlyCapitalCostPct: 2.2,
+          passInterestToClient: false,
+          clientInterestPct: 0,
+          costItems: [
+            { id: "ci-201", description: "Perfis metálicos, chapas e consumíveis", category: "Material / Insumo", unit: "kg", qty: 320, budgetUnit: 14.5, realizedUnit: 14.5 },
+            { id: "ci-202", description: "Fabricação e montagem em serralheria", category: "Mão de Obra Direta", unit: "dia", qty: 8, budgetUnit: 280, realizedUnit: 280 },
+            { id: "ci-203", description: "Pintura industrial e tratamento anticorrosivo", category: "Terceiros / Subcontratação", unit: "vb", qty: 1, budgetUnit: 950, realizedUnit: 950 }
+          ],
+          exclusions: [
+            { id: "ex-201", title: "Transporte de carga pesada com guindaste", detail: "Descarga e posicionamento interno dependem de empilhadeira ou ponte rolante do cliente." }
+          ]
+        }
+      ]
+    };
+
+    let state = loadState();
+
+    function safeNum(val, fallback = 0) {
+      if (typeof val === "number") return Number.isFinite(val) ? val : fallback;
+      if (val === null || val === undefined || val === "") return fallback;
+      const cleaned = String(val).replace(",", ".").trim();
+      const n = Number(cleaned);
+      return Number.isFinite(n) ? n : fallback;
+    }
+
+    function fmtMoney(val) {
+      return safeNum(val, 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    }
+
+    function fmtPct(val, decimals = 2) {
+      return `${safeNum(val, 0).toFixed(decimals).replace(".", ",")}%`;
+    }
+
+    function fmtNum(val, decimals = 2) {
+      return safeNum(val, 0).toFixed(decimals).replace(".", ",");
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("gsm_precificacao_margens_v2_5");
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed.projects) || parsed.projects.length === 0) {
+          return structuredClone(DEFAULT_STATE);
+        }
+        if (!Array.isArray(parsed.profiles) || parsed.profiles.length === 0) {
+          parsed.profiles = structuredClone(DEFAULT_STATE.profiles);
+        }
+        const validIds = REPORT_CATALOG.map(r => r.id);
+        const selPrint = Array.isArray(parsed.selectedPrintReports)
+          ? parsed.selectedPrintReports.filter(id => validIds.includes(id))
+          : validIds;
+        return {
+          ...structuredClone(DEFAULT_STATE),
+          ...parsed,
+          selectedPrintReports: selPrint.length > 0 ? selPrint : validIds,
+          editingCostItemId: null,
+          editingExclusionId: null,
+          editingProfileId: null
+        };
+      } catch (e) {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function persistState(skipRender = false) {
+      try {
+        const toSave = {
+          activeRoute: state.activeRoute,
+          activeReport: state.activeReport,
+          activeProjectId: state.activeProjectId,
+          selectedPrintReports: state.selectedPrintReports,
+          profiles: state.profiles,
+          projects: state.projects
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
+      } catch (e) {
+        console.error("Erro ao salvar no localStorage:", e);
+      }
+      SbCloud.scheduleAutoPush();
+      if (!skipRender) updateBadges();
+    }
+
+    function getActiveProject() {
+      let proj = state.projects.find(p => p.id === state.activeProjectId);
+      if (!proj) {
+        proj = state.projects[0];
+        state.activeProjectId = proj.id;
+      }
+      if (!Array.isArray(proj.costItems)) proj.costItems = [];
+      if (!Array.isArray(proj.exclusions)) proj.exclusions = [];
+      if (proj.downPaymentType !== "money" && proj.downPaymentType !== "percent") {
+        proj.downPaymentType = "money";
+      }
+      if (proj.downPaymentValue === undefined || proj.downPaymentValue === null) {
+        proj.downPaymentValue = 0;
+      }
+      return proj;
+    }
+
+    function getProfileForProject(proj) {
+      return state.profiles.find(pr => pr.id === proj.profileId) || state.profiles[0];
+    }
+
+    function computeCategoryBreakdown(proj, closedPrice) {
+      const map = new Map();
+      COST_CATEGORIES.forEach(cat => {
+        map.set(cat, {
+          category: cat,
+          itemCount: 0,
+          budgetTotal: 0,
+          realizedTotal: 0,
+          variance: 0,
+          variancePct: 0,
+          shareOfBudgetPct: 0,
+          shareOfRealizedPct: 0,
+          impactOnClosedPricePct: 0
+        });
+      });
+
+      (proj.costItems || []).forEach(it => {
+        const cat = COST_CATEGORIES.includes(it.category) ? it.category : COST_CATEGORIES[0];
+        const row = map.get(cat);
+        const q = safeNum(it.qty, 0);
+        const b = q * safeNum(it.budgetUnit, 0);
+        const r = q * safeNum(it.realizedUnit, 0);
+        row.itemCount += 1;
+        row.budgetTotal += b;
+        row.realizedTotal += r;
+        row.variance = row.realizedTotal - row.budgetTotal;
+        row.variancePct = row.budgetTotal > 0 ? (row.variance / row.budgetTotal) * 100 : 0;
+      });
+
+      const sumB = Array.from(map.values()).reduce((a, x) => a + x.budgetTotal, 0);
+      const sumR = Array.from(map.values()).reduce((a, x) => a + x.realizedTotal, 0);
+      const price = Math.max(0, safeNum(closedPrice, 0));
+
+      return Array.from(map.values()).map(row => ({
+        ...row,
+        shareOfBudgetPct: sumB > 0 ? (row.budgetTotal / sumB) * 100 : 0,
+        shareOfRealizedPct: sumR > 0 ? (row.realizedTotal / sumR) * 100 : 0,
+        impactOnClosedPricePct: price > 0 ? (row.realizedTotal / price) * 100 : 0
+      }));
+    }
+
+    function computeInstallmentSimulation(proj, basePrice, baseNetProfit) {
+      const n = Math.min(48, Math.max(1, Math.round(safeNum(proj.installmentsCount, 1))));
+      const firstDays = Math.max(0, safeNum(proj.firstDueDays, 0));
+      const stepDays = Math.max(1, safeNum(proj.intervalDays, 30));
+      const monthlyRatePct = Math.max(0, safeNum(proj.monthlyCapitalCostPct, 0));
+      const dailyRate = (monthlyRatePct / 100) / 30;
+      const passInterest = Boolean(proj.passInterestToClient);
+      const clientAddPct = passInterest ? Math.max(0, safeNum(proj.clientInterestPct, 0)) : 0;
+
+      const dpType = proj.downPaymentType === "percent" ? "percent" : "money";
+      const dpRawVal = Math.max(0, safeNum(proj.downPaymentValue, 0));
+
+      let downPaymentAmount = 0;
+      let downPaymentPct = 0;
+      if (basePrice > 0) {
+        if (dpType === "percent") {
+          downPaymentPct = Math.min(100, dpRawVal);
+          downPaymentAmount = basePrice * (downPaymentPct / 100);
+        } else {
+          downPaymentAmount = Math.min(basePrice, dpRawVal);
+          downPaymentPct = (downPaymentAmount / basePrice) * 100;
+        }
+      }
+
+      const remainingPrincipal = Math.max(0, basePrice - downPaymentAmount);
+      const financedBalance = remainingPrincipal * (1 + clientAddPct / 100);
+      const clientExtraRevenue = financedBalance - remainingPrincipal;
+      const grossFinancedPrice = downPaymentAmount + financedBalance;
+      const rawInstallment = financedBalance / n;
+
+      let presentValue = downPaymentAmount;
+      const schedule = [];
+
+      if (downPaymentAmount > 0) {
+        schedule.push({
+          parcela: "Entrada",
+          diasPrazo: 0,
+          valorParcela: downPaymentAmount,
+          valorPresente: downPaymentAmount,
+          perdaFinanceira: 0,
+          isDownPayment: true
+        });
+      }
+
+      if (financedBalance > 0) {
+        for (let i = 1; i <= n; i++) {
+          const dueDay = firstDays + (i - 1) * stepDays;
+          const discountFactor = Math.pow(1 + dailyRate, dueDay);
+          const pv = rawInstallment / discountFactor;
+          presentValue += pv;
+          schedule.push({
+            parcela: `${i}ª de ${n}`,
+            diasPrazo: dueDay,
+            valorParcela: rawInstallment,
+            valorPresente: pv,
+            perdaFinanceira: rawInstallment - pv,
+            isDownPayment: false
+          });
+        }
+      }
+
+      const financialCostAmount = Math.max(0, grossFinancedPrice - presentValue);
+      const financialCostPctOfPrice = grossFinancedPrice > 0 ? (financialCostAmount / grossFinancedPrice) * 100 : 0;
+      const adjustedNetProfit = baseNetProfit + clientExtraRevenue - financialCostAmount;
+      const adjustedNetMarginPct = grossFinancedPrice > 0 ? (adjustedNetProfit / grossFinancedPrice) * 100 : 0;
+      const avgWeightedDays = grossFinancedPrice > 0
+        ? schedule.reduce((acc, s) => acc + s.diasPrazo * s.valorParcela, 0) / grossFinancedPrice
+        : 0;
+
+      return {
+        n,
+        dpType,
+        dpRawVal,
+        downPaymentAmount,
+        downPaymentPct,
+        remainingPrincipal,
+        financedBalance,
+        firstDays,
+        stepDays,
+        monthlyRatePct,
+        passInterest,
+        clientAddPct,
+        grossFinancedPrice,
+        rawInstallment,
+        presentValue,
+        financialCostAmount,
+        financialCostPctOfPrice,
+        clientExtraRevenue,
+        adjustedNetProfit,
+        adjustedNetMarginPct,
+        netProfitDelta: adjustedNetProfit - baseNetProfit,
+        avgWeightedDays,
+        schedule
+      };
+    }
+
+    function computeProjectMetrics(proj) {
+      const prof = getProfileForProject(proj);
+      const lossFactor = 1 + Math.max(0, safeNum(proj.budgetLossPct, 0)) / 100;
+
+      const itemsBudgetSubtotal = (proj.costItems || []).reduce((acc, it) => {
+        return acc + safeNum(it.qty, 0) * safeNum(it.budgetUnit, 0);
+      }, 0);
+
+      const itemsRealizedSubtotal = (proj.costItems || []).reduce((acc, it) => {
+        return acc + safeNum(it.qty, 0) * safeNum(it.realizedUnit, 0);
+      }, 0);
+
+      const budgetCD = itemsBudgetSubtotal * lossFactor;
+      const realizedCD = itemsRealizedSubtotal;
+
+      const taxPct = safeNum(prof.taxPct, 0);
+      const feePct = safeNum(prof.feePct, 0);
+      const commPct = safeNum(prof.commPct, 0);
+      const fixedPct = safeNum(prof.fixedPct, 0);
+      const targetNetPct = safeNum(prof.targetNetPct, 0);
+
+      const varSellPct = taxPct + feePct + commPct;
+      const totalPctV = varSellPct + fixedPct + targetNetPct;
+      const isValidMarkup = totalPctV < 99.5;
+      const markupDivisor = isValidMarkup ? (1 - totalPctV / 100) : null;
+      const markupMultiplier = isValidMarkup && markupDivisor > 0 ? (1 / markupDivisor) : null;
+      const suggestedPrice = isValidMarkup && markupDivisor > 0 ? (budgetCD / markupDivisor) : 0;
+
+      const closedPrice = Math.max(0, safeNum(proj.closedPrice, suggestedPrice));
+      const discountPct = Math.min(95, Math.max(0, safeNum(proj.discountSimPct, 0)));
+      const simulatedPrice = closedPrice * (1 - discountPct / 100);
+
+      const calcForPrice = (price, cd) => {
+        if (price <= 0) {
+          return {
+            price: 0,
+            grossProfit: -cd,
+            grossMarginPct: 0,
+            varCost: 0,
+            contribMargin: -cd,
+            contribMarginPct: 0,
+            fixedCost: 0,
+            netProfit: -cd,
+            netMarginPct: 0
+          };
+        }
+        const grossProfit = price - cd;
+        const grossMarginPct = (grossProfit / price) * 100;
+        const varCost = price * (varSellPct / 100);
+        const contribMargin = price - cd - varCost;
+        const contribMarginPct = (contribMargin / price) * 100;
+        const fixedCost = price * (fixedPct / 100);
+        const netProfit = contribMargin - fixedCost;
+        const netMarginPct = (netProfit / price) * 100;
+        return {
+          price,
+          grossProfit,
+          grossMarginPct,
+          varCost,
+          contribMargin,
+          contribMarginPct,
+          fixedCost,
+          netProfit,
+          netMarginPct
+        };
+      };
+
+      const realAudit = calcForPrice(closedPrice, realizedCD);
+      const simAudit = calcForPrice(simulatedPrice, realizedCD);
+      const installmentSim = computeInstallmentSimulation(proj, closedPrice, realAudit.netProfit);
+
+      const contribRatioDecimal = Math.max(0.01, 1 - (varSellPct + fixedPct) / 100);
+      const breakEvenRevenue = budgetCD / contribRatioDecimal;
+
+      const validity = computeValidityStatus(proj.issueDate, proj.validityDays);
+      const days = Math.max(1, safeNum(proj.executionDays, 1));
+      const netProfitPerDay = installmentSim.adjustedNetProfit / days;
+      const categoryBreakdown = computeCategoryBreakdown(proj, closedPrice);
+
+      return {
+        prof,
+        itemsBudgetSubtotal,
+        itemsRealizedSubtotal,
+        lossAmount: budgetCD - itemsBudgetSubtotal,
+        budgetCD,
+        realizedCD,
+        taxPct,
+        feePct,
+        commPct,
+        varSellPct,
+        fixedPct,
+        targetNetPct,
+        totalPctV,
+        isValidMarkup,
+        markupDivisor,
+        markupMultiplier,
+        suggestedPrice,
+        closedPrice,
+        simulatedPrice,
+        discountPct,
+        realAudit,
+        simAudit,
+        installmentSim,
+        breakEvenRevenue,
+        validity,
+        netProfitPerDay,
+        categoryBreakdown
+      };
+    }
+
+    function computeValidityStatus(issueDateStr, validityDays) {
+      const days = Math.max(1, Math.round(safeNum(validityDays, 15)));
+      if (!issueDateStr) {
+        return { dueDateStr: "-", daysLeft: null, label: "Sem data", badgeClass: "badge-info" };
+      }
+      const start = new Date(issueDateStr + "T12:00:00");
+      if (Number.isNaN(start.getTime())) {
+        return { dueDateStr: "-", daysLeft: null, label: "Data inválida", badgeClass: "badge-warn" };
+      }
+      const due = new Date(start.getTime());
+      due.setDate(due.getDate() + days);
+
+      const now = new Date();
+      const todayMid = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0, 0);
+      const dueMid = new Date(due.getFullYear(), due.getMonth(), due.getDate(), 12, 0, 0);
+      const diffDays = Math.round((dueMid - todayMid) / (1000 * 60 * 60 * 24));
+
+      const dueFormatted = due.toLocaleDateString("pt-BR");
+      if (diffDays < 0) {
+        return { dueDateStr: dueFormatted, daysLeft: diffDays, label: `Expirada há ${Math.abs(diffDays)}d`, badgeClass: "badge-bad" };
+      }
+      if (diffDays <= 3) {
+        return { dueDateStr: dueFormatted, daysLeft: diffDays, label: diffDays === 0 ? "Vence hoje" : `Vence em ${diffDays}d`, badgeClass: "badge-warn" };
+      }
+      return { dueDateStr: dueFormatted, daysLeft: diffDays, label: `Vigente (${diffDays}d restantes)`, badgeClass: "badge-ok" };
+    }
+
+    // ==================== NAVEGAÇÃO & RENDER ====================
+
+    function adjustSidebarFontSize() {
+      const sidebar = document.getElementById("sidebar");
+      if (!sidebar || sidebar.classList.contains("collapsed")) return;
+      const items = sidebar.querySelectorAll(".nav-item > span:first-child");
+      const headers = sidebar.querySelectorAll(".nav-group-header > span:first-child");
+      const baseItemPx = window.innerWidth <= 900 ? 12 : Math.max(10.2, Math.min(12.2, sidebar.clientWidth * 0.047));
+      const baseHeaderPx = window.innerWidth <= 900 ? 11 : Math.max(9.8, Math.min(11.5, sidebar.clientWidth * 0.043));
+
+      items.forEach(span => {
+        let size = baseItemPx;
+        span.style.fontSize = `${size}px`;
+        while (span.scrollWidth > span.clientWidth && size > 9.2) {
+          size -= 0.4;
+          span.style.fontSize = `${size}px`;
+        }
+      });
+
+      headers.forEach(span => {
+        let size = baseHeaderPx;
+        span.style.fontSize = `${size}px`;
+        while (span.scrollWidth > span.clientWidth && size > 9.0) {
+          size -= 0.4;
+          span.style.fontSize = `${size}px`;
+        }
+      });
+    }
+
+    function toggleSidebar() {
+      document.getElementById("sidebar").classList.toggle("collapsed");
+      requestAnimationFrame(adjustSidebarFontSize);
+    }
+
+    function toggleGroup(id) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.classList.toggle("hidden");
+        requestAnimationFrame(adjustSidebarFontSize);
+      }
+    }
+
+    function navigateTo(route, reportType = null) {
+      const prevScroll = window.scrollY;
+      state.activeRoute = route;
+      if (reportType) state.activeReport = reportType;
+      persistState(true);
+      renderAll();
+      if (window.innerWidth <= 900) {
+        document.getElementById("sidebar").classList.add("collapsed");
+      }
+      window.scrollTo({ top: route === state.activeRoute ? 0 : prevScroll, behavior: "instant" });
+    }
+
+    function changeActiveProject(projId) {
+      state.activeProjectId = projId;
+      state.editingCostItemId = null;
+      state.editingExclusionId = null;
+      persistState(true);
+      renderAll();
+    }
+
+    function createNewProject() {
+      const nextNum = state.projects.length + 1;
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const newProj = {
+        id: "proj-" + Date.now(),
+        code: `ORC-2026-${String(nextNum * 10 + 1).padStart(3, "0")}`,
+        name: `Novo Projeto / Orçamento #${nextNum}`,
+        client: "Cliente a definir",
+        status: "Orçado",
+        issueDate: todayStr,
+        validityDays: 15,
+        paymentTerm: "30 dias",
+        readjustRule: "Reajuste conforme variação de insumos após vencimento da proposta.",
+        notes: "",
+        profileId: state.profiles[0].id,
+        budgetLossPct: 5.0,
+        closedPrice: 0,
+        discountSimPct: 0,
+        executionDays: 3,
+        monthlyFixedCostRef: 18500,
+        downPaymentType: "money",
+        downPaymentValue: 0,
+        installmentsCount: 1,
+        firstDueDays: 30,
+        intervalDays: 30,
+        monthlyCapitalCostPct: 2.5,
+        passInterestToClient: false,
+        clientInterestPct: 0,
+        costItems: [
+          {
+            id: "ci-" + Date.now(),
+            description: "Insumo ou serviço direto inicial",
+            category: "Material / Insumo",
+            unit: "un",
+            qty: 1,
+            budgetUnit: 1000,
+            realizedUnit: 1000
+          }
+        ],
+        exclusions: [
+          {
+            id: "ex-" + Date.now(),
+            title: "Serviços extras fora do escopo inicial",
+            detail: "Qualquer solicitação adicional será avaliada e cobrada via aditivo antes da execução."
+          }
+        ]
+      };
+      state.projects.unshift(newProj);
+      state.activeProjectId = newProj.id;
+      state.activeRoute = "projects-crud";
+      persistState(true);
+      renderAll();
+    }
+
+    async function saveCurrentProjectSnapshot() {
+      persistState(false);
+      if (SbCloud.canSync()) {
+        await SbCloud.push(true);
+        alert("Dados salvos localmente e sincronizados com o Supabase!");
+      } else {
+        alert("Dados salvos localmente (localStorage). Conecte-se no Supabase para sincronizar na nuvem.");
+      }
+    }
+
+    function updateBadges() {
+      const proj = getActiveProject();
+      const m = computeProjectMetrics(proj);
+      const s = m.installmentSim;
+
+      const bProj = document.getElementById("badgeProjectCount");
+      if (bProj) bProj.textContent = String(state.projects.length);
+
+      const bItems = document.getElementById("badgeCostItems");
+      if (bItems) bItems.textContent = String(proj.costItems.length);
+
+      const bPct = document.getElementById("badgePctSum");
+      if (bPct) bPct.textContent = `${m.totalPctV.toFixed(1)}%`;
+
+      const bScope = document.getElementById("badgeScopeCount");
+      if (bScope) bScope.textContent = String(proj.exclusions.length);
+
+      const bInst = document.getElementById("badgeInstallments");
+      if (bInst) bInst.textContent = s.downPaymentAmount > 0 ? `Ent+${s.n}x` : `${s.n}x`;
+
+      const btnAuth = document.getElementById("btnAuthModal");
+      if (btnAuth) {
+        if (!SbCloud.isReady()) {
+          btnAuth.textContent = "Configurar Supabase";
+        } else if (!SbCloud.isAuthenticated()) {
+          btnAuth.textContent = "Entrar / Cadastrar";
+        } else if (SbCloud.lastError) {
+          btnAuth.textContent = "Erro SQL/Cloud";
+        } else if (SbCloud.canSync()) {
+          btnAuth.textContent = "Cloud Ativo";
+        } else {
+          btnAuth.textContent = "Acesso Restrito";
+        }
+      }
+
+      const sel = document.getElementById("activeProjectSelect");
+      if (sel) {
+        sel.innerHTML = state.projects.map(p =>
+          `<option value="${escapeAttr(p.id)}" ${p.id === proj.id ? "selected" : ""}>${escapeHtml(p.code)} — ${escapeHtml(p.name)}</option>`
+        ).join("");
+      }
+
+      const mini = document.getElementById("activeProjectSummaryMini");
+      if (mini) {
+        const resumoParc = s.downPaymentAmount > 0
+          ? `Ent. ${fmtMoney(s.downPaymentAmount)} + ${s.n}x ${fmtMoney(s.rawInstallment)}`
+          : `${s.n}x (${fmtMoney(s.rawInstallment)})`;
+        mini.innerHTML = `
+          <span class="badge ${m.validity.badgeClass}">${escapeHtml(m.validity.label)}</span>
+          <span class="muted">CD Orçado: <strong>${fmtMoney(m.budgetCD)}</strong></span>
+          <span class="muted">Parcelas: <strong>${resumoParc}</strong></span>
+          <span class="muted">Margem Líq. Ajustada: <strong>${fmtPct(s.adjustedNetMarginPct, 1)}</strong></span>
+        `;
+      }
+
+      document.querySelectorAll(".nav-item").forEach(btn => {
+        const r = btn.getAttribute("data-route");
+        const rep = btn.getAttribute("data-report");
+        let isAct = r === state.activeRoute;
+        if (r === "reports" && rep) {
+          isAct = state.activeRoute === "reports" && state.activeReport === rep;
+        }
+        btn.classList.toggle("active", isAct);
+      });
+
+      document.querySelectorAll(".quick-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.getAttribute("data-route") === state.activeRoute);
+      });
+
+      requestAnimationFrame(adjustSidebarFontSize);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function escapeAttr(str) {
+      return escapeHtml(str).replace(/'/g, "&#39;");
+    }
+
+    function runStableUpdate(fn) {
+      const y = window.scrollY;
+      const activeEl = document.activeElement;
+      const activeId = activeEl && activeEl.id ? activeEl.id : null;
+      const selStart = activeEl && typeof activeEl.selectionStart === "number" ? activeEl.selectionStart : null;
+      const selEnd = activeEl && typeof activeEl.selectionEnd === "number" ? activeEl.selectionEnd : null;
+
+      fn();
+      persistState(true);
+      renderAll();
+
+      window.scrollTo({ top: y, behavior: "instant" });
+
+      if (activeId) {
+        const target = document.getElementById(activeId);
+        if (target && document.activeElement !== target) {
+          target.focus({ preventScroll: true });
+          if (selStart !== null && selEnd !== null && typeof target.setSelectionRange === "function") {
+            try { target.setSelectionRange(selStart, selEnd); } catch (_) {}
+          }
+        }
+      }
+    }
+
+    function renderAll() {
+      updateBadges();
+      const container = document.getElementById("viewContainer");
+      const proj = getActiveProject();
+      const m = computeProjectMetrics(proj);
+
+      switch (state.activeRoute) {
+        case "dashboard": container.innerHTML = renderDashboard(proj, m); break;
+        case "projects-crud": container.innerHTML = renderProjectsCrud(proj, m); break;
+        case "cd-items": container.innerHTML = renderCostItemsView(proj, m); break;
+        case "cd-summary": container.innerHTML = renderCostSummaryView(proj, m); break;
+        case "pct-profiles": container.innerHTML = renderPctProfilesView(proj, m); break;
+        case "pct-project": container.innerHTML = renderPctProjectView(proj, m); break;
+        case "markup-sim": container.innerHTML = renderMarkupSimView(proj, m); break;
+        case "installments": container.innerHTML = renderInstallmentsView(proj, m); break;
+        case "scope-validity": container.innerHTML = renderScopeValidityView(proj, m); break;
+        case "reports": container.innerHTML = renderReportsView(proj, m); break;
+        case "backup": container.innerHTML = renderBackupView(proj, m); break;
+        default: container.innerHTML = renderDashboard(proj, m);
+      }
+    }
+
+    // ==================== VIEWS ====================
+
+    function renderDashboard(proj, m) {
+      const s = m.installmentSim;
+      const expiredCount = state.projects.filter(p => {
+        const st = computeValidityStatus(p.issueDate, p.validityDays);
+        return st.daysLeft !== null && st.daysLeft < 0;
+      }).length;
+
+      const labelParc = s.downPaymentAmount > 0
+        ? `Entrada ${fmtMoney(s.downPaymentAmount)} + ${s.n}x`
+        : `Parcelamento (${s.n}x)`;
+
+      return `
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Painel Executivo — ${escapeHtml(proj.code)}</h1>
+            <p class="page-desc">
+              Visão consolidada de custos diretos, formação de preço via markup divisor, impacto do parcelamento com entrada e margens reais apuradas.
+            </p>
+          </div>
+          <div class="actions-row no-print">
+            <button type="button" class="btn btn-primary" onclick="navigateTo('installments')">Simular Parcelamento</button>
+            <button type="button" class="btn" onclick="navigateTo('reports', 'installments-impact')">Relatório Parcelamento</button>
+          </div>
+        </div>
+
+        ${!m.isValidMarkup ? `
+          <div class="alert alert-bad">
+            <strong>Trava de Markup Ativada:</strong> A soma de %V (${fmtPct(m.totalPctV)}) atingiu ou ultrapassou 99,5%. Reduza impostos, taxas, rateio de estrutura fixa ou margem meta no perfil para calcular o preço sugerido.
+          </div>
+        ` : ""}
+
+        ${m.validity.daysLeft !== null && m.validity.daysLeft < 0 ? `
+          <div class="alert alert-warn">
+            <strong>Proposta Vencida (${escapeHtml(m.validity.label)}):</strong> Vencimento em <strong>${escapeHtml(m.validity.dueDateStr)}</strong>. Revise preços e insumos antes de confirmar fechamento (total de vencidas na base: ${expiredCount}).
+          </div>
+        ` : ""}
+
+        <div class="grid-4">
+          <div class="kpi accent-border">
+            <div class="kpi-label">Custo Direto Orçado (CD)</div>
+            <div class="kpi-value">${fmtMoney(m.budgetCD)}</div>
+            <div class="kpi-sub">Itens: ${fmtMoney(m.itemsBudgetSubtotal)} + Perda ${fmtPct(proj.budgetLossPct, 1)}</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">${labelParc}</div>
+            <div class="kpi-value">${fmtMoney(s.rawInstallment)}</div>
+            <div class="kpi-sub">Saldo parcelado: ${fmtMoney(s.financedBalance)} | Custo fin.: -${fmtMoney(s.financialCostAmount)}</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Lucro Líquido Base</div>
+            <div class="kpi-value">${fmtMoney(m.realAudit.netProfit)}</div>
+            <div class="kpi-sub">Margem base: ${fmtPct(m.realAudit.netMarginPct)}</div>
+          </div>
+          <div class="kpi accent-border">
+            <div class="kpi-label">Margem Líq. Ajustada (Prazo)</div>
+            <div class="kpi-value">${fmtPct(s.adjustedNetMarginPct)}</div>
+            <div class="kpi-sub">Lucro ajustado: ${fmtMoney(s.adjustedNetProfit)} (${fmtMoney(m.netProfitPerDay)}/dia)</div>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-top:14px;">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title"><span class="pill-step">AUDITORIA</span> Escada de Margens (Com Entrada e Prazo)</h2>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Etapa do Resultado</th>
+                    <th class="num">Valor (R$)</th>
+                    <th class="num">% Receita</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Receita Total (${s.downPaymentAmount > 0 ? `Ent. ${fmtPct(s.downPaymentPct, 1)} + ` : ""}${s.n}x)</td>
+                    <td class="num">${fmtMoney(s.grossFinancedPrice)}</td>
+                    <td class="num">100,00%</td>
+                  </tr>
+                  <tr>
+                    <td>(-) Custo Direto Realizado</td>
+                    <td class="num">-${fmtMoney(m.realizedCD)}</td>
+                    <td class="num">${fmtPct(s.grossFinancedPrice > 0 ? (m.realizedCD / s.grossFinancedPrice) * 100 : 0)}</td>
+                  </tr>
+                  <tr class="total-row">
+                    <td>(=) Margem Bruta</td>
+                    <td class="num">${fmtMoney(s.grossFinancedPrice - m.realizedCD)}</td>
+                    <td class="num">${fmtPct(s.grossFinancedPrice > 0 ? ((s.grossFinancedPrice - m.realizedCD) / s.grossFinancedPrice) * 100 : 0)}</td>
+                  </tr>
+                  <tr>
+                    <td>(-) Variáveis de Venda (Imp + Taxas + Com)</td>
+                    <td class="num">-${fmtMoney(s.grossFinancedPrice * (m.varSellPct / 100))}</td>
+                    <td class="num">${fmtPct(m.varSellPct)}</td>
+                  </tr>
+                  <tr>
+                    <td>(-) Rateio de Despesa Fixa</td>
+                    <td class="num">-${fmtMoney(s.grossFinancedPrice * (m.fixedPct / 100))}</td>
+                    <td class="num">${fmtPct(m.fixedPct)}</td>
+                  </tr>
+                  <tr>
+                    <td>(-) Custo Financeiro do Parcelamento</td>
+                    <td class="num">-${fmtMoney(s.financialCostAmount)}</td>
+                    <td class="num">${fmtPct(s.financialCostPctOfPrice)}</td>
+                  </tr>
+                  <tr class="total-row">
+                    <td>(=) Lucro Líquido Ajustado</td>
+                    <td class="num">${fmtMoney(s.adjustedNetProfit)}</td>
+                    <td class="num">${fmtPct(s.adjustedNetMarginPct)}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title"><span class="pill-step">ESCOPO</span> Proposta, Prazo &amp; Exclusões</h2>
+              <span class="badge ${m.validity.badgeClass}">${escapeHtml(m.validity.label)}</span>
+            </div>
+            <p style="margin:0 0 8px 0;"><strong>Cliente:</strong> ${escapeHtml(proj.client)} | <strong>Status:</strong> ${escapeHtml(proj.status)}</p>
+            <p style="margin:0 0 8px 0;"><strong>Validade:</strong> ${Math.round(safeNum(proj.validityDays, 15))} dias corridos (vence em <strong>${escapeHtml(m.validity.dueDateStr)}</strong>)</p>
+            <p style="margin:0 0 8px 0;"><strong>Condição de Pagamento:</strong> ${escapeHtml(proj.paymentTerm || "-")}</p>
+            <p style="margin:0 0 10px 0;"><strong>Regra de Reajuste:</strong> ${escapeHtml(proj.readjustRule || "-")}</p>
+            <div class="muted" style="margin-bottom:6px;"><strong>Itens Fora de Escopo (${proj.exclusions.length}):</strong></div>
+            <ul style="margin:0 0 12px 18px; padding:0;">
+              ${proj.exclusions.map(ex => `<li style="margin-bottom:4px;"><strong>${escapeHtml(ex.title)}:</strong> ${escapeHtml(ex.detail)}</li>`).join("") || "<li>Nenhuma exclusão cadastrada.</li>"}
+            </ul>
+            <button type="button" class="btn btn-sm" onclick="navigateTo('scope-validity')">Editar Validade &amp; Fora de Escopo</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function changeDownPaymentType(newType) {
+      runStableUpdate(() => {
+        const proj = getActiveProject();
+        const m = computeProjectMetrics(proj);
+        const basePrice = Math.max(0, m.closedPrice);
+        const oldType = proj.downPaymentType === "percent" ? "percent" : "money";
+        const oldVal = Math.max(0, safeNum(proj.downPaymentValue, 0));
+
+        if (newType === oldType) return;
+
+        if (newType === "percent") {
+          const pct = basePrice > 0 ? Math.min(100, (oldVal / basePrice) * 100) : 0;
+          proj.downPaymentType = "percent";
+          proj.downPaymentValue = Number(pct.toFixed(2));
+        } else {
+          const money = basePrice * (Math.min(100, oldVal) / 100);
+          proj.downPaymentType = "money";
+          proj.downPaymentValue = Number(money.toFixed(2));
+        }
+      });
+    }
+
+    function renderInstallmentsView(proj, m) {
+      const s = m.installmentSim;
+      const exceedsBase = s.dpType === "money" && s.dpRawVal > m.closedPrice;
+
+      return `
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">3.3 Simulador de Parcelamento, Entrada &amp; Custo Financeiro</h1>
+            <p class="page-desc">
+              Configure uma entrada (em R$ fixo ou % do valor total) abatida antes da divisão das parcelas, além da carência da 1ª parcela, intervalo em dias e taxa mensal de capital.
+            </p>
+          </div>
+          <div class="actions-row no-print">
+            <button type="button" class="btn btn-primary" onclick="navigateTo('reports', 'installments-impact')">Ver Relatório de Parcelamento</button>
+          </div>
+        </div>
+
+        ${exceedsBase ? `
+          <div class="alert alert-warn">
+            <strong>Atenção na Entrada:</strong> O valor informado (${fmtMoney(s.dpRawVal)}) ultrapassa o preço fechado (${fmtMoney(m.closedPrice)}). O cálculo limitou a entrada automaticamente ao valor total do projeto (${fmtMoney(s.downPaymentAmount)}).
+          </div>
+        ` : ""}
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title"><span class="pill-step">PARÂMETROS</span> Entrada, Condições de Parcelamento e Custo do Dinheiro</h2>
+            <span class="badge badge-info">Preço Base: ${fmtMoney(m.closedPrice)}</span>
+          </div>
+
+          <div class="form-grid">
+            <div class="field-box">
+              <label class="field-label" for="inst_dp_val">
+                Entrada (Abate do Total)
+                <span class="field-unit">${s.dpType === "percent" ? `${fmtMoney(s.downPaymentAmount)}` : `${fmtPct(s.downPaymentPct, 1)}`}</span>
+              </label>
+              <div class="input-split">
+                <select id="inst_dp_type" aria-label="Tipo de entrada" onchange="changeDownPaymentType(this.value)">
+                  <option value="money" ${s.dpType === "money" ? "selected" : ""}>R$ (Fixo)</option>
+                  <option value="percent" ${s.dpType === "percent" ? "selected" : ""}>% (Perc.)</option>
+                </select>
+                <input id="inst_dp_val" type="number" step="any" inputmode="decimal" min="0" ${s.dpType === "percent" ? 'max="100"' : ""} value="${s.dpRawVal}" oninput="updateProjectField('downPaymentValue', Math.max(0, safeNum(this.value, 0)))" />
+              </div>
+              <div class="field-help"><strong>O que é:</strong> Sinal pago à vista (dia 0) em reais ou percentual. <strong>Para que serve:</strong> Abate do valor total antes de dividir as parcelas e reduz o custo financeiro do prazo.</div>
+            </div>
+
+            <div class="field-box">
+              <label class="field-label" for="inst_count">Quantidade de Parcelas <span class="field-unit">PARCELAS</span></label>
+              <input id="inst_count" type="number" step="1" inputmode="numeric" min="1" max="48" value="${s.n}" oninput="updateProjectField('installmentsCount', Math.min(48, Math.max(1, Math.round(safeNum(this.value, 1)))))" />
+              <div class="field-help"><strong>O que é:</strong> Número de parcelas sobre o saldo restante (${fmtMoney(s.remainingPrincipal)}). <strong>Para que serve:</strong> Divide o saldo após descontar a entrada.</div>
+            </div>
+
+            <div class="field-box">
+              <label class="field-label" for="inst_first">1ª Parcela após Entrada <span class="field-unit">DIAS</span></label>
+              <input id="inst_first" type="number" step="1" inputmode="numeric" min="0" value="${s.firstDays}" oninput="updateProjectField('firstDueDays', Math.max(0, safeNum(this.value, 0)))" />
+              <div class="field-help"><strong>O que é:</strong> Prazo em dias até o vencimento da 1ª parcela (além da entrada no dia 0). <strong>Para que serve:</strong> Mede a carência inicial do saldo parcelado.</div>
+            </div>
+
+            <div class="field-box">
+              <label class="field-label" for="inst_step">Intervalo entre Parcelas <span class="field-unit">DIAS</span></label>
+              <input id="inst_step" type="number" step="1" inputmode="numeric" min="1" value="${s.stepDays}" oninput="updateProjectField('intervalDays', Math.max(1, safeNum(this.value, 30)))" />
+              <div class="field-help"><strong>O que é:</strong> Espaçamento em dias entre cada parcela (ex.: 30 dias). <strong>Para que serve:</strong> Define o cronograma de vencimentos do fluxo de caixa.</div>
+            </div>
+
+            <div class="field-box">
+              <label class="field-label" for="inst_rate">Custo / Taxa Mensal de Capital <span class="field-unit">%/MÊS</span></label>
+              <input id="inst_rate" type="number" step="any" inputmode="decimal" min="0" value="${s.monthlyRatePct}" oninput="updateProjectField('monthlyCapitalCostPct', Math.max(0, safeNum(this.value, 0)))" />
+              <div class="field-help"><strong>O que é:</strong> Taxa mensal de antecipação, giro ou oportunidade do dinheiro. <strong>Para que serve:</strong> Desconta as parcelas futuras a valor presente (entrada no dia 0 não sofre desconto).</div>
+            </div>
+
+            <div class="field-box">
+              <label class="field-label" for="inst_pass">Repassar Acréscimo ao Cliente? <span class="field-unit">OPÇÃO</span></label>
+              <select id="inst_pass" onchange="updateProjectField('passInterestToClient', this.value === 'true')">
+                <option value="false" ${!s.passInterest ? "selected" : ""}>Não (absorver prazo no preço atual)</option>
+                <option value="true" ${s.passInterest ? "selected" : ""}>Sim (somar % sobre saldo parcelado)</option>
+              </select>
+              <div class="field-help"><strong>O que é:</strong> Escolha entre absorver o custo do prazo ou aplicar acréscimo sobre o saldo parcelado. <strong>Para que serve:</strong> Testa se repassar acréscimo recupera a margem líquida.</div>
+            </div>
+
+            <div class="field-box">
+              <label class="field-label" for="inst_client_pct">Acréscimo sobre Saldo Parcelado <span class="field-unit">%</span></label>
+              <input id="inst_client_pct" type="number" step="any" inputmode="decimal" min="0" value="${s.clientAddPct}" oninput="updateProjectField('clientInterestPct', Math.max(0, safeNum(this.value, 0)))" />
+              <div class="field-help"><strong>O que é:</strong> Percentual adicional aplicado somente sobre o saldo após a entrada. <strong>Para que serve:</strong> Compensa total ou parcialmente o custo financeiro do prazo.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-4">
+          <div class="kpi accent-border">
+            <div class="kpi-label">Entrada + Saldo a Parcelar</div>
+            <div class="kpi-value">${fmtMoney(s.downPaymentAmount)}</div>
+            <div class="kpi-sub">Entrada (${fmtPct(s.downPaymentPct, 1)}) | Saldo: ${fmtMoney(s.remainingPrincipal)}</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Valor de Cada Parcela (${s.n}x)</div>
+            <div class="kpi-value">${fmtMoney(s.rawInstallment)}</div>
+            <div class="kpi-sub">Total geral (Ent. + Parcelas): ${fmtMoney(s.grossFinancedPrice)}</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Valor Presente &amp; Custo Prazo</div>
+            <div class="kpi-value">${fmtMoney(s.presentValue)}</div>
+            <div class="kpi-sub">Custo fin.: -${fmtMoney(s.financialCostAmount)} (Prazo méd.: ${fmtNum(s.avgWeightedDays, 1)}d)</div>
+          </div>
+          <div class="kpi accent-border">
+            <div class="kpi-label">Margem Líquida Ajustada</div>
+            <div class="kpi-value">${fmtPct(s.adjustedNetMarginPct)}</div>
+            <div class="kpi-sub">Lucro ajustado: ${fmtMoney(s.adjustedNetProfit)} (${s.netProfitDelta >= 0 ? "+" : ""}${fmtMoney(s.netProfitDelta)})</div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:14px;">
+          <div class="card-header">
+            <h2 class="card-title"><span class="pill-step">CRONOGRAMA</span> Entrada, Parcelas e Desconto a Valor Presente</h2>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Lançamento</th>
+                  <th class="num">Prazo (Dias)</th>
+                  <th class="num">Valor Recebido</th>
+                  <th class="num">Valor Presente (VP)</th>
+                  <th class="num">Perda Financeira</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${s.schedule.map(row => `
+                  <tr>
+                    <td><strong>${escapeHtml(row.parcela)}</strong> ${row.isDownPayment ? '<span class="badge badge-ok">À Vista</span>' : ""}</td>
+                    <td class="num">${row.diasPrazo}d</td>
+                    <td class="num">${fmtMoney(row.valorParcela)}</td>
+                    <td class="num"><strong>${fmtMoney(row.valorPresente)}</strong></td>
+                    <td class="num">${row.perdaFinanceira > 0 ? "-" + fmtMoney(row.perdaFinanceira) : fmtMoney(0)}</td>
+                  </tr>
+                `).join("")}
+                <tr class="total-row">
+                  <td>TOTAL (ENTRADA + ${s.n} PARCELAS)</td>
+                  <td class="num">Méd: ${fmtNum(s.avgWeightedDays, 1)}d</td>
+                  <td class="num">${fmtMoney(s.grossFinancedPrice)}</td>
+                  <td class="num">${fmtMoney(s.presentValue)}</td>
+                  <td class="num">-${fmtMoney(s.financialCostAmount)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderProjectsCrud(proj, m) {
+      return `
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Cadastro &amp; Edição de Projetos / Orçamentos</h1>
+            <p class="page-desc">
+              Crie novos projetos, edite os dados do projeto ativo, alterne o perfil de %V e defina o preço fechado e dias de execução.
+            </p>
+          </div>
+          <div class="actions-row no-print">
+            <button type="button" class="btn btn-primary" onclick="createNewProject()">+ Novo Projeto</button>
+            ${state.projects.length > 1 ? `<button type="button" class="btn btn-danger btn-sm" onclick="deleteProject('${escapeAttr(proj.id)}')">Excluir Projeto Ativo</button>` : ""}
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title"><span class="pill-step">EDIÇÃO</span> Dados do Projeto Ativo (${escapeHtml(proj.code)})</h2>
+          </div>
+
+          <div class="form-grid">
+            <div class="field-box">
+              <label class="field-label" for="p_code">Código / Referência <span class="field-unit">ID</span></label>
+              <input id="p_code" type="text" value="${escapeAttr(proj.code)}" oninput="updateProjectField('code', this.value)" />
+              <div class="field-help"><strong>O que é:</strong> Identificador único da proposta ou OS. <strong>Para que serve:</strong> Rastreabilidade em relatórios e buscas.</div>
+            </div>
+
+            <div class="field-box">
+              <label class="field-label" for="p_name">Nome do Projeto / Serviço <span class="field-unit">TEXTO</span></label>
+              <input id="p_name" type="text" value="${escapeAttr(proj.name)}" oninput="updateProjectField('name', this.value)" />
+              <div class="field-help"><strong>O que é:</strong> Título descritivo do fornecimento ou obra. <strong>Para que serve:</strong> Identifica o escopo principal na tela e nos relatórios.</div>
+            </div>
+
+            <div class="field-box">
+              <label class="field-label" for="p_client">Cliente <span class="field-unit">TEXTO</span></label>
+              <input id="p_client" type="text" value="${escapeAttr(proj.client)}" oninput="updateProjectField('client', this.value)" />
+              <div class="field-help"><strong>O que é:</strong> Contratante ou unidade atendida. <strong>Para que serve:</strong> Contexto comercial e emissão de relatórios.</div>
+            </div>
+
+            <div class="field-box">
+              <label class="field-label" for="p_status">Status do Projeto <span class="field-unit">ETAPA</span></label>
+              <select id="p_status" onchange="updateProjectField('status', this.value)">
+                ${["Orçado", "Aprovado", "Em Execução", "Concluído", "Cancelado"].map(st =>
+                  `<option value="${st}" ${proj.status === st ? "selected" : ""}>${st}</option>`
+                ).join("")}
+              </select>
+              <div class="field-help"><strong>O que é:</strong> Fase atual do orçamento/execução. <strong>Para que serve:</strong> Diferencia estimativa de apuração concluída.</div>
+            </div>
+
+            <div class="field-box">
+              <label class="field-label" for="p_profile">Perfil de %V (Impostos / Estrutura) <span class="field-unit">PERFIL</span></label>
+              <select id="p_profile" onchange="updateProjectField('profileId', this.value)">
+                ${state.profiles.map(pr =>
+                  `<option value="${escapeAttr(pr.id)}" ${proj.profileId === pr.id ? "selected" : ""}>${escapeHtml(pr.name)} (${fmtPct(safeNum(pr.taxPct)+safeNum(pr.feePct)+safeNum(pr.commPct)+safeNum(pr.fixedPct)+safeNum(pr.targetNetPct), 1)})</option>`
+                ).join("")}
+              </select>
+              <div class="field-help"><strong>O que é:</strong> Conjunto de percentuais sobre venda e margem meta. <strong>Para que serve:</strong> Calcula o markup divisor deste projeto.</div>
+            </div>
+
+            <div class="field-box">
+              <label class="field-label" for="p_closedPrice">Preço Fechado com Cliente <span class="field-unit">R$</span></label>
+              <input id="p_closedPrice" type="number" step="any" inputmode="decimal" value="${safeNum(proj.closedPrice, 0)}" oninput="updateProjectField('closedPrice', safeNum(this.value, 0))" />
+              <div class="field-help"><strong>O que é:</strong> Valor final aprovado/faturado. <strong>Para que serve:</strong> Base real para auditar margem bruta, contribuição e líquida.</div>
+            </div>
+
+            <div class="field-box">
+              <label class="field-label" for="p_days">Dias de Execução Estimados <span class="field-unit">DIAS</span></label>
+              <input id="p_days" type="number" step="any" inputmode="decimal" min="1" value="${safeNum(proj.executionDays, 1)}" oninput="updateProjectField('executionDays', Math.max(1, safeNum(this.value, 1)))" />
+              <div class="field-help"><strong>O que é:</strong> Duração prevista de campo/produção. <strong>Para que serve:</strong> Calcula o lucro líquido gerado por dia de operação.</div>
+            </div>
+          </div>
+
+          <div class="field-box" style="margin-top:12px;">
+            <label class="field-label" for="p_notes">Observações Operacionais <span class="field-unit">NOTAS</span></label>
+            <textarea id="p_notes" oninput="updateProjectField('notes', this.value)">${escapeHtml(proj.notes || "")}</textarea>
+            <div class="field-help"><strong>O que é:</strong> Anotações técnicas ou comerciais internas. <strong>Para que serve:</strong> Registra premissas do orçamento para revisão futura.</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title"><span class="pill-step">LISTA</span> Todos os Projetos Cadastrados (${state.projects.length})</h2>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Código</th>
+                  <th>Projeto</th>
+                  <th>Cliente</th>
+                  <th>Status</th>
+                  <th class="num">CD Orçado</th>
+                  <th class="num">Condição</th>
+                  <th class="num">Preço Fechado</th>
+                  <th class="num">Margem Líq. Ajust.</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${state.projects.map(p => {
+                  const pm = computeProjectMetrics(p);
+                  const condLabel = pm.installmentSim.downPaymentAmount > 0
+                    ? `Ent+${pm.installmentSim.n}x`
+                    : `${pm.installmentSim.n}x`;
+                  return `
+                    <tr>
+                      <td><strong>${escapeHtml(p.code)}</strong></td>
+                      <td>${escapeHtml(p.name)}</td>
+                      <td>${escapeHtml(p.client)}</td>
+                      <td><span class="badge badge-info">${escapeHtml(p.status)}</span></td>
+                      <td class="num">${fmtMoney(pm.budgetCD)}</td>
+                      <td class="num">${condLabel}</td>
+                      <td class="num">${fmtMoney(pm.closedPrice)}</td>
+                      <td class="num"><strong>${fmtPct(pm.installmentSim.adjustedNetMarginPct)}</strong></td>
+                      <td class="actions-row">
+                        <button type="button" class="btn btn-sm ${p.id === proj.id ? "btn-primary" : ""}" onclick="changeActiveProject('${escapeAttr(p.id)}')">
+                          ${p.id === proj.id ? "Ativo" : "Selecionar"}
+                        </button>
+                        <button type="button" class="btn btn-sm" onclick="duplicateProject('${escapeAttr(p.id)}')">Duplicar</button>
+                      </td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function updateProjectField(field, value) {
+      runStableUpdate(() => {
+        const proj = getActiveProject();
+        proj[field] = value;
+      });
+    }
+
+    function duplicateProject(projId) {
+      runStableUpdate(() => {
+        const src = state.projects.find(p => p.id === projId);
+        if (!src) return;
+        const copy = structuredClone(src);
+        copy.id = "proj-" + Date.now();
+        copy.code = src.code + "-COPY";
+        copy.name = src.name + " (Cópia)";
+        copy.costItems = (copy.costItems || []).map((it, idx) => ({ ...it, id: `ci-${Date.now()}-${idx}` }));
+        copy.exclusions = (copy.exclusions || []).map((ex, idx) => ({ ...ex, id: `ex-${Date.now()}-${idx}` }));
+        state.projects.unshift(copy);
+        state.activeProjectId = copy.id;
+      });
+    }
+
+    function deleteProject(projId) {
+      if (state.projects.length <= 1) {
+        alert("É necessário manter ao menos um projeto cadastrado.");
+        return;
+      }
+      if (!confirm("Deseja realmente excluir este projeto?")) return;
+      runStableUpdate(() => {
+        state.projects = state.projects.filter(p => p.id !== projId);
+        state.activeProjectId = state.projects[0].id;
+        state.editingCostItemId = null;
+        state.editingExclusionId = null;
+      });
+    }
+
+    // ==================== 1. CUSTOS DIRETOS ====================
+
+    function renderCostItemsView(proj, m) {
+      const editingItem = proj.costItems.find(it => it.id === state.editingCostItemId) || null;
+
+      return `
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">1. Itens e Insumos de Custo Direto (CD)</h1>
+            <p class="page-desc">
+              Cadastre e edite individualmente materiais, mão de obra direta, terceiros, deslocamento e equipamentos. Edições mantêm a posição da tela sem saltos.
+            </p>
+          </div>
+          <div class="actions-row no-print">
+            <button type="button" class="btn btn-primary" onclick="startNewCostItem()">+ Adicionar Item de Custo</button>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="kpi">
+            <div class="kpi-label">Subtotal Itens Orçados</div>
+            <div class="kpi-value">${fmtMoney(m.itemsBudgetSubtotal)}</div>
+            <div class="kpi-sub">${proj.costItems.length} item(ns) cadastrado(s)</div>
+          </div>
+          <div class="kpi accent-border">
+            <div class="kpi-label">Total CD Orçado (c/ Perda ${fmtPct(proj.budgetLossPct, 1)})</div>
+            <div class="kpi-value">${fmtMoney(m.budgetCD)}</div>
+            <div class="kpi-sub">Reserva de perda: ${fmtMoney(m.lossAmount)}</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Total CD Realizado</div>
+            <div class="kpi-value">${fmtMoney(m.realizedCD)}</div>
+            <div class="kpi-sub">Variação vs. Orçado: ${fmtMoney(m.realizedCD - m.itemsBudgetSubtotal)}</div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:14px;">
+          <div class="card-header">
+            <h2 class="card-title"><span class="pill-step">NOVO ITEM</span> Cadastrar Insumo / Custo Direto</h2>
+          </div>
+          <div class="form-grid">
+            <div class="field-box">
+              <label class="field-label" for="new_ci_desc">Descrição do Item <span class="field-unit">ITEM</span></label>
+              <input id="new_ci_desc" type="text" placeholder="Ex.: Cabo PP 4x2,5mm ou Diária instalador" />
+              <div class="field-help"><strong>O que é:</strong> Nome técnico ou comercial do insumo/serviço direto. <strong>Para que serve:</strong> Identifica o gasto no orçamento e na auditoria.</div>
+            </div>
+
+            <div class="field-box">
+              <label class="field-label" for="new_ci_cat">Categoria de Custo <span class="field-unit">TIPO</span></label>
+              <select id="new_ci_cat">
+                ${COST_CATEGORIES.map(c => `<option value="${escapeAttr(c)}">${escapeHtml(c)}</option>`).join("")}
+              </select>
+              <div class="field-help"><strong>O que é:</strong> Classificação do custo direto. <strong>Para que serve:</strong> Agrupa gastos por natureza para analisar desvios e relatórios por categoria.</div>
+            </div>
+
+            <div class="field-box">
+              <label class="field-label" for="new_ci_unit">Unidade <span class="field-unit">UN</span></label>
+              <input id="new_ci_unit" type="text" value="un" />
+              <div class="field-help"><strong>O que é:</strong> Unidade de medida (un, m, kg, diária, vb). <strong>Para que serve:</strong> Padroniza quantidades e custos unitários.</div>
+            </div>
+
+            <div class="field-box">
+              <label class="field-label" for="new_ci_qty">Quantidade <span class="field-unit">QTD</span></label>
+              <input id="new_ci_qty" type="number" step="any" inputmode="decimal" value="1" />
+              <div class="field-help"><strong>O que é:</strong> Quantidade prevista do item. <strong>Para que serve:</strong> Multiplica o custo unitário para compor o subtotal.</div>
+            </div>
+
+            <div class="field-box">
+              <label class="field-label" for="new_ci_bunit">Custo Unitário Orçado <span class="field-unit">R$</span></label>
+              <input id="new_ci_bunit" type="number" step="any" inputmode="decimal" value="0" />
+              <div class="field-help"><strong>O que é:</strong> Preço unitário estimado na cotação. <strong>Para que serve:</strong> Base inicial para formar o preço de venda via markup.</div>
+            </div>
+
+            <div class="field-box">
+              <label class="field-label" for="new_ci_runit">Custo Unitário Realizado <span class="field-unit">R$</span></label>
+              <input id="new_ci_runit" type="number" step="any" inputmode="decimal" value="0" />
+              <div class="field-help"><strong>O que é:</strong> Valor unitário efetivamente pago/apurado. <strong>Para que serve:</strong> Mede o desvio real frente ao orçado.</div>
+            </div>
+          </div>
+          <div class="actions-row" style="margin-top:12px;">
+            <button type="button" class="btn btn-primary" onclick="addCostItemFromForm()">Adicionar à Lista de Custos</button>
+          </div>
+        </div>
+
+        ${editingItem ? renderEditCostItemPanel(editingItem) : ""}
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title"><span class="pill-step">TABELA</span> Itens Cadastrados (${proj.costItems.length})</h2>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Descrição</th>
+                  <th>Categoria</th>
+                  <th>Un.</th>
+                  <th class="num">Qtd</th>
+                  <th class="num">Unit. Orçado</th>
+                  <th class="num">Total Orçado</th>
+                  <th class="num">Unit. Realizado</th>
+                  <th class="num">Total Realizado</th>
+                  <th class="num">Diferença</th>
+                  <th class="no-print">Ações</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${proj.costItems.map(it => {
+                  const q = safeNum(it.qty, 0);
+                  const bu = safeNum(it.budgetUnit, 0);
+                  const ru = safeNum(it.realizedUnit, 0);
+                  const totB = q * bu;
+                  const totR = q * ru;
+                  const diff = totR - totB;
+                  return `
+                    <tr>
+                      <td><strong>${escapeHtml(it.description)}</strong></td>
+                      <td>${escapeHtml(it.category)}</td>
+                      <td>${escapeHtml(it.unit)}</td>
+                      <td class="num">${fmtNum(q, 2)}</td>
+                      <td class="num">${fmtMoney(bu)}</td>
+                      <td class="num"><strong>${fmtMoney(totB)}</strong></td>
+                      <td class="num">${fmtMoney(ru)}</td>
+                      <td class="num"><strong>${fmtMoney(totR)}</strong></td>
+                      <td class="num"><span class="badge ${diff > 0 ? "badge-bad" : (diff < 0 ? "badge-ok" : "badge-info")}">${diff > 0 ? "+" : ""}${fmtMoney(diff)}</span></td>
+                      <td class="actions-row no-print">
+                        <button type="button" class="btn btn-sm" onclick="openEditCostItem('${escapeAttr(it.id)}')">Editar</button>
+                        <button type="button" class="btn btn-danger btn-sm" onclick="deleteCostItem('${escapeAttr(it.id)}')">Excluir</button>
+                      </td>
+                    </tr>
+                  `;
+                }).join("") || `<tr><td colspan="10" class="muted">Nenhum item de custo direto cadastrado neste projeto.</td></tr>`}
+                <tr class="total-row">
+                  <td colspan="5">SUBTOTAL DOS ITENS (SEM RESERVA DE PERDA)</td>
+                  <td class="num">${fmtMoney(m.itemsBudgetSubtotal)}</td>
+                  <td></td>
+                  <td class="num">${fmtMoney(m.itemsRealizedSubtotal)}</td>
+                  <td class="num">${fmtMoney(m.itemsRealizedSubtotal - m.itemsBudgetSubtotal)}</td>
+                  <td class="no-print"></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderEditCostItemPanel(it) {
+      return `
+        <div class="inline-edit-panel">
+          <div class="card-header" style="margin-bottom:10px; padding-bottom:6px;">
+            <h3 class="card-title"><span class="pill-step">EDITANDO</span> ${escapeHtml(it.description)}</h3>
+            <button type="button" class="btn btn-sm" onclick="closeEditCostItem()">Fechar Edição</button>
+          </div>
+          <div class="form-grid">
+            <div class="field-box">
+              <label class="field-label" for="edit_ci_desc">Descrição</label>
+              <input id="edit_ci_desc" type="text" value="${escapeAttr(it.description)}" oninput="patchCostItem('${escapeAttr(it.id)}', 'description', this.value)" />
+            </div>
+            <div class="field-box">
+              <label class="field-label" for="edit_ci_cat">Categoria</label>
+              <select id="edit_ci_cat" onchange="patchCostItem('${escapeAttr(it.id)}', 'category', this.value)">
+                ${COST_CATEGORIES.map(c => `<option value="${escapeAttr(c)}" ${it.category === c ? "selected" : ""}>${escapeHtml(c)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="field-box">
+              <label class="field-label" for="edit_ci_unit">Unidade</label>
+              <input id="edit_ci_unit" type="text" value="${escapeAttr(it.unit)}" oninput="patchCostItem('${escapeAttr(it.id)}', 'unit', this.value)" />
+            </div>
+            <div class="field-box">
+              <label class="field-label" for="edit_ci_qty">Quantidade</label>
+              <input id="edit_ci_qty" type="number" step="any" inputmode="decimal" value="${safeNum(it.qty, 0)}" oninput="patchCostItem('${escapeAttr(it.id)}', 'qty', safeNum(this.value, 0))" />
+            </div>
+            <div class="field-box">
+              <label class="field-label" for="edit_ci_bunit">Custo Unit. Orçado (R$)</label>
+              <input id="edit_ci_bunit" type="number" step="any" inputmode="decimal" value="${safeNum(it.budgetUnit, 0)}" oninput="patchCostItem('${escapeAttr(it.id)}', 'budgetUnit', safeNum(this.value, 0))" />
+            </div>
+            <div class="field-box">
+              <label class="field-label" for="edit_ci_runit">Custo Unit. Realizado (R$)</label>
+              <input id="edit_ci_runit" type="number" step="any" inputmode="decimal" value="${safeNum(it.realizedUnit, 0)}" oninput="patchCostItem('${escapeAttr(it.id)}', 'realizedUnit', safeNum(this.value, 0))" />
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function startNewCostItem() {
+      const el = document.getElementById("new_ci_desc");
+      if (el) el.focus();
+    }
+
+    function addCostItemFromForm() {
+      const desc = (document.getElementById("new_ci_desc")?.value || "").trim() || "Item de custo direto";
+      const cat = document.getElementById("new_ci_cat")?.value || COST_CATEGORIES[0];
+      const unit = (document.getElementById("new_ci_unit")?.value || "un").trim() || "un";
+      const qty = safeNum(document.getElementById("new_ci_qty")?.value, 1);
+      const bUnit = safeNum(document.getElementById("new_ci_bunit")?.value, 0);
+      const rUnit = safeNum(document.getElementById("new_ci_runit")?.value, bUnit);
+
+      runStableUpdate(() => {
+        const proj = getActiveProject();
+        proj.costItems.push({
+          id: "ci-" + Date.now(),
+          description: desc,
+          category: cat,
+          unit: unit,
+          qty: qty,
+          budgetUnit: bUnit,
+          realizedUnit: rUnit
+        });
+      });
+
+      const d2 = document.getElementById("new_ci_desc");
+      if (d2) d2.value = "";
+    }
+
+    function openEditCostItem(itemId) {
+      runStableUpdate(() => { state.editingCostItemId = itemId; });
+    }
+
+    function closeEditCostItem() {
+      runStableUpdate(() => { state.editingCostItemId = null; });
+    }
+
+    function patchCostItem(itemId, field, value) {
+      runStableUpdate(() => {
+        const proj = getActiveProject();
+        const item = proj.costItems.find(i => i.id === itemId);
+        if (item) item[field] = value;
+      });
+    }
+
+    function deleteCostItem(itemId) {
+      runStableUpdate(() => {
+        const proj = getActiveProject();
+        proj.costItems = proj.costItems.filter(i => i.id !== itemId);
+        if (state.editingCostItemId === itemId) state.editingCostItemId = null;
+      });
+    }
+
+    function renderCostSummaryView(proj, m) {
+      return `
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">1.2 Perdas, Prazos &amp; Realizado do Custo Direto</h1>
+            <p class="page-desc">
+              Configure a reserva percentual para perdas/retrabalho e o prazo de execução para avaliar produtividade e impacto em caixa.
+            </p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title"><span class="pill-step">PARÂMETROS</span> Reserva de Perda e Prazo de Execução</h2>
+          </div>
+          <div class="form-grid">
+            <div class="field-box">
+              <label class="field-label" for="cd_loss_pct">Reserva de Perda / Retrabalho <span class="field-unit">%</span></label>
+              <input id="cd_loss_pct" type="number" step="any" inputmode="decimal" value="${safeNum(proj.budgetLossPct, 0)}" oninput="updateProjectField('budgetLossPct', Math.max(0, safeNum(this.value, 0)))" />
+              <div class="field-help"><strong>O que é:</strong> Percentual acrescido sobre o subtotal dos itens orçados. <strong>Para que serve:</strong> Absorve quebras, sobras, ajustes ou retrabalho de campo sem corroer a margem.</div>
+            </div>
+
+            <div class="field-box">
+              <label class="field-label" for="cd_exec_days">Dias de Execução do Projeto <span class="field-unit">DIAS</span></label>
+              <input id="cd_exec_days" type="number" step="any" inputmode="decimal" min="1" value="${safeNum(proj.executionDays, 1)}" oninput="updateProjectField('executionDays', Math.max(1, safeNum(this.value, 1)))" />
+              <div class="field-help"><strong>O que é:</strong> Tempo estimado de execução do escopo. <strong>Para que serve:</strong> Permite comparar lucro líquido por dia entre diferentes contratos.</div>
+            </div>
+
+            <div class="field-box">
+              <label class="field-label" for="cd_fixed_ref">Despesa Fixa Mensal de Referência <span class="field-unit">R$/MÊS</span></label>
+              <input id="cd_fixed_ref" type="number" step="any" inputmode="decimal" value="${safeNum(proj.monthlyFixedCostRef, 0)}" oninput="updateProjectField('monthlyFixedCostRef', Math.max(0, safeNum(this.value, 0)))" />
+              <div class="field-help"><strong>O que é:</strong> Estrutura fixa mensal base do negócio. <strong>Para que serve:</strong> Apoia a leitura de cobertura de estrutura e ponto de equilíbrio.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="kpi">
+            <div class="kpi-label">Subtotal Itens Orçados</div>
+            <div class="kpi-value">${fmtMoney(m.itemsBudgetSubtotal)}</div>
+            <div class="kpi-sub">Base antes da reserva de perda</div>
+          </div>
+          <div class="kpi accent-border">
+            <div class="kpi-label">Reserva de Perda (${fmtPct(proj.budgetLossPct, 1)})</div>
+            <div class="kpi-value">${fmtMoney(m.lossAmount)}</div>
+            <div class="kpi-sub">Total CD Orçado: ${fmtMoney(m.budgetCD)}</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Lucro Líquido por Dia</div>
+            <div class="kpi-value">${fmtMoney(m.netProfitPerDay)}</div>
+            <div class="kpi-sub">Sobre ${fmtNum(safeNum(proj.executionDays, 1), 0)} dia(s) de execução</div>
+          </div>
+        </div>
+      `;
+    }
+
+    // ==================== 2. PERCENTUAIS SOBRE A VENDA (%V) ====================
+
+    function renderPctProfilesView(proj, m) {
+      const editingProf = state.profiles.find(p => p.id === state.editingProfileId) || state.profiles[0];
+      const pSum = safeNum(editingProf.taxPct) + safeNum(editingProf.feePct) + safeNum(editingProf.commPct) + safeNum(editingProf.fixedPct) + safeNum(editingProf.targetNetPct);
+      const pDiv = pSum < 99.5 ? (1 - pSum / 100) : null;
+
+      return `
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">2. Perfis de Percentuais sobre a Venda (%V)</h1>
+            <p class="page-desc">
+              Configure impostos efetivos, taxas financeiras, comissões, rateio de despesa fixa e margem líquida desejada.
+            </p>
+          </div>
+          <div class="actions-row no-print">
+            <button type="button" class="btn btn-primary" onclick="createProfile()">+ Novo Perfil %V</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title"><span class="pill-step">PERFIL</span> Selecionar Perfil para Editar</h2>
+            <select style="width:auto; min-width:260px;" onchange="selectEditingProfile(this.value)">
+              ${state.profiles.map(pr => `<option value="${escapeAttr(pr.id)}" ${pr.id === editingProf.id ? "selected" : ""}>${escapeHtml(pr.name)}</option>`).join("")}
+            </select>
+          </div>
+
+          <div class="form-grid">
+            <div class="field-box">
+              <label class="field-label" for="pr_name">Nome do Perfil <span class="field-unit">NOME</span></label>
+              <input id="pr_name" type="text" value="${escapeAttr(editingProf.name)}" oninput="patchProfile('${escapeAttr(editingProf.id)}', 'name', this.value)" />
+              <div class="field-help"><strong>O que é:</strong> Rótulo do modelo tributário/operacional. <strong>Para que serve:</strong> Facilita aplicar o mesmo padrão em vários orçamentos.</div>
+            </div>
+
+            <div class="field-box">
+              <label class="field-label" for="pr_tax">Impostos sobre a Venda <span class="field-unit">%</span></label>
+              <input id="pr_tax" type="number" step="any" inputmode="decimal" value="${safeNum(editingProf.taxPct, 0)}" oninput="patchProfile('${escapeAttr(editingProf.id)}', 'taxPct', safeNum(this.value, 0))" />
+              <div class="field-help"><strong>O que é:</strong> Alíquota efetiva incidente sobre o faturamento/nota. <strong>Para que serve:</strong> Garante que o tributo já esteja embutido no preço final.</div>
+            </div>
+
+            <div class="field-box">
+              <label class="field-label" for="pr_fee">Taxas Financeiras / Cobrança <span class="field-unit">%</span></label>
+              <input id="pr_fee" type="number" step="any" inputmode="decimal" value="${safeNum(editingProf.feePct, 0)}" oninput="patchProfile('${escapeAttr(editingProf.id)}', 'feePct', safeNum(this.value, 0))" />
+              <div class="field-help"><strong>O que é:</strong> Custo percentual de cartão, boleto, antecipação ou prazo. <strong>Para que serve:</strong> Evita que taxas de recebimento corroam o caixa.</div>
+            </div>
+
+            <div class="field-box">
+              <label class="field-label" for="pr_comm">Comissões Comerciais <span class="field-unit">%</span></label>
+              <input id="pr_comm" type="number" step="any" inputmode="decimal" value="${safeNum(editingProf.commPct, 0)}" oninput="patchProfile('${escapeAttr(editingProf.id)}', 'commPct', safeNum(this.value, 0))" />
+              <div class="field-help"><strong>O que é:</strong> Percentual pago a vendedores ou parceiros sobre a venda. <strong>Para que serve:</strong> Incorpora a remuneração comercial no markup.</div>
+            </div>
+
+            <div class="field-box">
+              <label class="field-label" for="pr_fixed">Rateio de Despesa Fixa <span class="field-unit">%</span></label>
+              <input id="pr_fixed" type="number" step="any" inputmode="decimal" value="${safeNum(editingProf.fixedPct, 0)}" oninput="patchProfile('${escapeAttr(editingProf.id)}', 'fixedPct', safeNum(this.value, 0))" />
+              <div class="field-help"><strong>O que é:</strong> Parcela da estrutura fixa mensal dividida pelo faturamento médio. <strong>Para que serve:</strong> Faz cada venda ajudar a pagar aluguel, contador, sistema e estrutura.</div>
+            </div>
+
+            <div class="field-box">
+              <label class="field-label" for="pr_net">Margem Líquida Desejada <span class="field-unit">%</span></label>
+              <input id="pr_net" type="number" step="any" inputmode="decimal" value="${safeNum(editingProf.targetNetPct, 0)}" oninput="patchProfile('${escapeAttr(editingProf.id)}', 'targetNetPct', safeNum(this.value, 0))" />
+              <div class="field-help"><strong>O que é:</strong> Lucro líquido alvo sobre o preço de venda. <strong>Para que serve:</strong> Define o retorno real esperado após custos, impostos e estrutura.</div>
+            </div>
+          </div>
+
+          <div class="field-box" style="margin-top:12px;">
+            <label class="field-label" for="pr_notes">Observações do Perfil <span class="field-unit">NOTAS</span></label>
+            <textarea id="pr_notes" oninput="patchProfile('${escapeAttr(editingProf.id)}', 'notes', this.value)">${escapeHtml(editingProf.notes || "")}</textarea>
+            <div class="field-help"><strong>O que é:</strong> Critérios de uso deste perfil. <strong>Para que serve:</strong> Orienta quando escolher este perfil em novos projetos.</div>
+          </div>
+
+          <div class="grid-3" style="margin-top:12px;">
+            <div class="kpi">
+              <div class="kpi-label">Soma Total %V</div>
+              <div class="kpi-value">${fmtPct(pSum)}</div>
+              <div class="kpi-sub">Variáveis: ${fmtPct(safeNum(editingProf.taxPct)+safeNum(editingProf.feePct)+safeNum(editingProf.commPct))}</div>
+            </div>
+            <div class="kpi accent-border">
+              <div class="kpi-label">Markup Divisor</div>
+              <div class="kpi-value">${pDiv !== null ? fmtNum(pDiv, 4) : "INVÁLIDO"}</div>
+              <div class="kpi-sub">Fórmula: 1 - (%V / 100)</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Markup Multiplicador</div>
+              <div class="kpi-value">${pDiv && pDiv > 0 ? fmtNum(1 / pDiv, 4) + "x" : "-"}</div>
+              <div class="kpi-sub">Fórmula: 1 / Markup Divisor</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function createProfile() {
+      runStableUpdate(() => {
+        const idx = state.profiles.length + 1;
+        const np = {
+          id: "prof-" + Date.now(),
+          name: `Novo Perfil %V #${idx}`,
+          taxPct: 8.0,
+          feePct: 1.5,
+          commPct: 2.0,
+          fixedPct: 12.0,
+          targetNetPct: 15.0,
+          notes: "Perfil personalizado."
+        };
+        state.profiles.push(np);
+        state.editingProfileId = np.id;
+      });
+    }
+
+    function selectEditingProfile(id) {
+      runStableUpdate(() => { state.editingProfileId = id; });
+    }
+
+    function patchProfile(profId, field, value) {
+      runStableUpdate(() => {
+        const pr = state.profiles.find(p => p.id === profId);
+        if (pr) pr[field] = value;
+      });
+    }
+
+    function renderPctProjectView(proj, m) {
+      return `
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">2.2 %V Aplicado ao Projeto Ativo (${escapeHtml(proj.code)})</h1>
+            <p class="page-desc">
+              Veja como o perfil vinculado impacta o markup divisor e o preço sugerido deste projeto especificamente.
+            </p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title"><span class="pill-step">VÍNCULO</span> Perfil Ativo: ${escapeHtml(m.prof.name)}</h2>
+            <button type="button" class="btn btn-sm" onclick="navigateTo('pct-profiles')">Editar Perfis %V</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Componente de %V</th>
+                  <th class="num">Percentual</th>
+                  <th>Função na Formação do Preço</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>Impostos sobre a Venda</td><td class="num">${fmtPct(m.taxPct)}</td><td>Cobertura tributária incidente sobre o faturamento</td></tr>
+                <tr><td>Taxas Financeiras / Cobrança</td><td class="num">${fmtPct(m.feePct)}</td><td>Custo de meios de pagamento e prazo</td></tr>
+                <tr><td>Comissões Comerciais</td><td class="num">${fmtPct(m.commPct)}</td><td>Remuneração percentual de venda</td></tr>
+                <tr><td>Rateio de Despesa Fixa</td><td class="num">${fmtPct(m.fixedPct)}</td><td>Absorção da estrutura fixa mensal</td></tr>
+                <tr><td>Margem Líquida Desejada</td><td class="num">${fmtPct(m.targetNetPct)}</td><td>Meta de lucro líquido sobre a receita</td></tr>
+                <tr class="total-row">
+                  <td>Soma Total %V</td>
+                  <td class="num">${fmtPct(m.totalPctV)}</td>
+                  <td>Markup Divisor: ${m.isValidMarkup ? fmtNum(m.markupDivisor, 4) : "Bloqueado"}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    // ==================== 3. FORMAÇÃO DE PREÇO & ESCOPO ====================
+
+    function renderMarkupSimView(proj, m) {
+      return `
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">3. Simulador de Markup, Prova Real &amp; Erosão por Desconto</h1>
+            <p class="page-desc">
+              Teste o preço sugerido pelo markup divisor e simule o impacto real de dar desconto comercial sobre a margem líquida.
+            </p>
+          </div>
+        </div>
+
+        ${!m.isValidMarkup ? `
+          <div class="alert alert-bad">
+            <strong>Bloqueio de Segurança:</strong> A soma de %V é ${fmtPct(m.totalPctV)} (maior ou igual a 99,5%). Ajuste o perfil em <em>2. Percentuais sobre Venda (%V)</em>.
+          </div>
+        ` : ""}
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title"><span class="pill-step">FÓRMULA</span> Markup Divisor &amp; Preço Sugerido</h2>
+            </div>
+            <div class="formula-box">
+              Markup Divisor = 1 - (%V / 100) = ${m.isValidMarkup ? fmtNum(m.markupDivisor, 4) : "INVÁLIDO"}<br/>
+              Markup Multiplicador = 1 / Markup Divisor = ${m.markupMultiplier ? fmtNum(m.markupMultiplier, 4) + "x" : "-"}<br/>
+              Preço Sugerido = CD Orçado (${fmtMoney(m.budgetCD)}) / Markup Divisor = ${m.isValidMarkup ? fmtMoney(m.suggestedPrice) : "-"}
+            </div>
+            <div class="grid-2" style="margin-top:12px;">
+              <div class="kpi accent-border">
+                <div class="kpi-label">Preço Sugerido</div>
+                <div class="kpi-value">${m.isValidMarkup ? fmtMoney(m.suggestedPrice) : "Inválido"}</div>
+                <div class="kpi-sub">Para atingir ${fmtPct(m.targetNetPct)} de margem líquida</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-label">Ponto de Equilíbrio (Receita)</div>
+                <div class="kpi-value">${fmtMoney(m.breakEvenRevenue)}</div>
+                <div class="kpi-sub">Receita mínima p/ lucro líquido zero</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title"><span class="pill-step">DESCONTO</span> Simulador de Desconto Comercial</h2>
+            </div>
+
+            <div class="field-box">
+              <label class="field-label" for="sim_disc">Desconto Simulado sobre o Preço Fechado <span class="field-unit" id="sim_disc_badge">${fmtPct(m.discountPct, 1)}</span></label>
+              <input id="sim_disc" type="range" min="0" max="40" step="0.5" value="${m.discountPct}" oninput="updateProjectField('discountSimPct', safeNum(this.value, 0))" />
+              <div class="field-help"><strong>O que é:</strong> Redução percentual aplicada sobre o preço fechado (${fmtMoney(m.closedPrice)}). <strong>Para que serve:</strong> Mostra quanto um desconto corrói o lucro líquido real.</div>
+            </div>
+
+            <div class="grid-2" style="margin-top:12px;">
+              <div class="kpi">
+                <div class="kpi-label">Preço c/ Desconto</div>
+                <div class="kpi-value">${fmtMoney(m.simAudit.price)}</div>
+                <div class="kpi-sub">Queda de ${fmtMoney(m.realAudit.price - m.simAudit.price)} na receita</div>
+              </div>
+              <div class="kpi accent-border">
+                <div class="kpi-label">Lucro Líquido c/ Desconto</div>
+                <div class="kpi-value">${fmtMoney(m.simAudit.netProfit)}</div>
+                <div class="kpi-sub">Margem Líquida: <strong>${fmtPct(m.simAudit.netMarginPct)}</strong> (era ${fmtPct(m.realAudit.netMarginPct)})</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderScopeValidityView(proj, m) {
+      const editingEx = proj.exclusions.find(e => e.id === state.editingExclusionId) || null;
+
+      return `
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">3.4 Validade da Proposta, Reajuste &amp; Fora de Escopo</h1>
+            <p class="page-desc">
+              Defina prazo de validade, condição de pagamento, regra de reajuste e os itens explicitamente fora de escopo para evitar aditivos não cobrados.
+            </p>
+          </div>
+          <span class="badge ${m.validity.badgeClass}">${escapeHtml(m.validity.label)} (Vence: ${escapeHtml(m.validity.dueDateStr)})</span>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title"><span class="pill-step">PRAZO</span> Validade, Pagamento e Regra de Reajuste</h2>
+          </div>
+          <div class="form-grid">
+            <div class="field-box">
+              <label class="field-label" for="sv_issue">Data de Emissão da Proposta <span class="field-unit">DATA</span></label>
+              <input id="sv_issue" type="date" value="${escapeAttr(proj.issueDate || "")}" onchange="updateProjectField('issueDate', this.value)" />
+              <div class="field-help"><strong>O que é:</strong> Data de emissão do orçamento. <strong>Para que serve:</strong> Base para calcular o vencimento da validade.</div>
+            </div>
+
+            <div class="field-box">
+              <label class="field-label" for="sv_days">Validade (Dias Corridos) <span class="field-unit">DIAS</span></label>
+              <input id="sv_days" type="number" step="1" inputmode="numeric" min="1" value="${safeNum(proj.validityDays, 15)}" oninput="updateProjectField('validityDays', Math.max(1, Math.round(safeNum(this.value, 15))))" />
+              <div class="field-help"><strong>O que é:</strong> Prazo em dias em que o preço é garantido. <strong>Para que serve:</strong> Protege contra oscilação de insumos e mão de obra.</div>
+            </div>
+
+            <div class="field-box">
+              <label class="field-label" for="sv_pay">Condição de Pagamento <span class="field-unit">PRAZO</span></label>
+              <input id="sv_pay" type="text" value="${escapeAttr(proj.paymentTerm || "")}" oninput="updateProjectField('paymentTerm', this.value)" />
+              <div class="field-help"><strong>O que é:</strong> Forma e prazos de recebimento acordados. <strong>Para que serve:</strong> Alinha previsão de caixa e custo financeiro.</div>
+            </div>
+          </div>
+
+          <div class="field-box" style="margin-top:12px;">
+            <label class="field-label" for="sv_readj">Gatilho / Regra de Reajuste <span class="field-unit">CLÁUSULA</span></label>
+            <textarea id="sv_readj" oninput="updateProjectField('readjustRule', this.value)">${escapeHtml(proj.readjustRule || "")}</textarea>
+            <div class="field-help"><strong>O que é:</strong> Condição para revisar valores após o prazo ou por variação de insumos. <strong>Para que serve:</strong> Evita assumir prejuízo em aprovações tardias.</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title"><span class="pill-step">EXCLUSÕES</span> Itens Fora de Escopo (${proj.exclusions.length})</h2>
+          </div>
+
+          <div class="form-grid">
+            <div class="field-box">
+              <label class="field-label" for="new_ex_title">Título da Exclusão <span class="field-unit">ESCOPO</span></label>
+              <input id="new_ex_title" type="text" placeholder="Ex.: Demolição ou recomposição de piso" />
+              <div class="field-help"><strong>O que é:</strong> Item ou atividade não contemplada no preço. <strong>Para que serve:</strong> Deixa claro o limite do orçamento.</div>
+            </div>
+
+            <div class="field-box">
+              <label class="field-label" for="new_ex_detail">Regra / Tratamento se Solicitado <span class="field-unit">ADITIVO</span></label>
+              <input id="new_ex_detail" type="text" placeholder="Ex.: Será cobrado à parte mediante aprovação prévia de aditivo." />
+              <div class="field-help"><strong>O que é:</strong> Como o item será tratado caso o cliente peça depois. <strong>Para que serve:</strong> Protege a margem contra trabalho gratuito.</div>
+            </div>
+          </div>
+
+          <div class="actions-row" style="margin-top:10px;">
+            <button type="button" class="btn btn-primary" onclick="addExclusionFromForm()">Adicionar Exclusão</button>
+          </div>
+
+          ${editingEx ? `
+            <div class="inline-edit-panel">
+              <div class="card-header" style="margin-bottom:8px; padding-bottom:6px;">
+                <h3 class="card-title"><span class="pill-step">EDITANDO</span> Exclusão</h3>
+                <button type="button" class="btn btn-sm" onclick="closeEditExclusion()">Fechar</button>
+              </div>
+              <div class="form-grid">
+                <div class="field-box">
+                  <label class="field-label" for="edit_ex_title">Título</label>
+                  <input id="edit_ex_title" type="text" value="${escapeAttr(editingEx.title)}" oninput="patchExclusion('${escapeAttr(editingEx.id)}', 'title', this.value)" />
+                </div>
+                <div class="field-box">
+                  <label class="field-label" for="edit_ex_detail">Detalhe / Regra de Aditivo</label>
+                  <input id="edit_ex_detail" type="text" value="${escapeAttr(editingEx.detail)}" oninput="patchExclusion('${escapeAttr(editingEx.id)}', 'detail', this.value)" />
+                </div>
+              </div>
+            </div>
+          ` : ""}
+
+          <div class="table-wrap" style="margin-top:12px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Item Fora de Escopo</th>
+                  <th>Detalhe / Condição de Aditivo</th>
+                  <th class="no-print">Ações</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${proj.exclusions.map(ex => `
+                  <tr>
+                    <td><strong>${escapeHtml(ex.title)}</strong></td>
+                    <td>${escapeHtml(ex.detail)}</td>
+                    <td class="actions-row no-print">
+                      <button type="button" class="btn btn-sm" onclick="openEditExclusion('${escapeAttr(ex.id)}')">Editar</button>
+                      <button type="button" class="btn btn-danger btn-sm" onclick="deleteExclusion('${escapeAttr(ex.id)}')">Excluir</button>
+                    </td>
+                  </tr>
+                `).join("") || `<tr><td colspan="3" class="muted">Nenhuma exclusão cadastrada.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function addExclusionFromForm() {
+      const tEl = document.getElementById("new_ex_title");
+      const dEl = document.getElementById("new_ex_detail");
+      const title = (tEl?.value || "").trim();
+      const detail = (dEl?.value || "").trim() || "Não incluído no orçamento base; sujeito a aditivo.";
+      if (!title) {
+        alert("Informe o título do item fora de escopo.");
+        return;
+      }
+      runStableUpdate(() => {
+        const proj = getActiveProject();
+        proj.exclusions.push({ id: "ex-" + Date.now(), title, detail });
+      });
+      if (tEl) tEl.value = "";
+      if (dEl) dEl.value = "";
+    }
+
+    function openEditExclusion(id) { runStableUpdate(() => { state.editingExclusionId = id; }); }
+    function closeEditExclusion() { runStableUpdate(() => { state.editingExclusionId = null; }); }
+    function patchExclusion(id, field, value) {
+      runStableUpdate(() => {
+        const proj = getActiveProject();
+        const ex = proj.exclusions.find(e => e.id === id);
+        if (ex) ex[field] = value;
+      });
+    }
+    function deleteExclusion(id) {
+      runStableUpdate(() => {
+        const proj = getActiveProject();
+        proj.exclusions = proj.exclusions.filter(e => e.id !== id);
+        if (state.editingExclusionId === id) state.editingExclusionId = null;
+      });
+    }
+
+    // ==================== 4. RELATÓRIOS ENCORPADOS + SELEÇÃO DE IMPRESSÃO ====================
+
+    function togglePrintSelectorPanel() {
+      runStableUpdate(() => {
+        state.showPrintSelectorPanel = !state.showPrintSelectorPanel;
+      });
+    }
+
+    function togglePrintReportCheckbox(repId, checked) {
+      runStableUpdate(() => {
+        const set = new Set(state.selectedPrintReports || []);
+        if (checked) set.add(repId);
+        else set.delete(repId);
+        state.selectedPrintReports = Array.from(set);
+      });
+    }
+
+    function selectAllPrintReports(all) {
+      runStableUpdate(() => {
+        state.selectedPrintReports = all ? REPORT_CATALOG.map(r => r.id) : [];
+      });
+    }
+
+    function printSelectedReportsNow() {
+      const sel = state.selectedPrintReports || [];
+      if (sel.length === 0) {
+        alert("Selecione pelo menos um relatório do projeto para imprimir.");
+        return;
+      }
+      window.print();
+    }
+
+    function renderReportsView(proj, m) {
+      const rep = state.activeReport || "markup";
+      const selectedSet = new Set(state.selectedPrintReports || []);
+      const allSelected = selectedSet.size === REPORT_CATALOG.length;
+
+      return `
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">4. Central de Relatórios Dedicados — ${escapeHtml(proj.code)}</h1>
+            <p class="page-desc">
+              Relatórios completos com referência técnica de cada dado, memória de cálculo, impacto em margem e seleção livre de quais relatórios imprimir.
+            </p>
+          </div>
+          <div class="actions-row no-print">
+            <button type="button" class="btn btn-primary" onclick="exportCurrentReportCSV()">Exportar CSV</button>
+            <button type="button" class="btn btn-dark" onclick="togglePrintSelectorPanel()">
+              Selecionar e Imprimir (${selectedSet.size}/${REPORT_CATALOG.length})
+            </button>
+          </div>
+        </div>
+
+        ${state.showPrintSelectorPanel ? `
+          <div class="print-selector-box no-print">
+            <div class="card-header" style="margin-bottom:8px;padding-bottom:8px;">
+              <div>
+                <h3 class="card-title"><span class="pill-step">IMPRESSÃO</span> Escolha Quais Relatórios do Projeto Imprimir</h3>
+                <div class="muted">Marque um relatório específico, vários combinados ou todos os ${REPORT_CATALOG.length} relatórios do projeto <strong>${escapeHtml(proj.code)}</strong>.</div>
+              </div>
+              <div class="actions-row">
+                <button type="button" class="btn btn-sm ${allSelected ? "btn-primary" : ""}" onclick="selectAllPrintReports(true)">Todos do Projeto</button>
+                <button type="button" class="btn btn-sm" onclick="selectAllPrintReports(false)">Desmarcar Todos</button>
+                <button type="button" class="btn btn-sm" onclick="selectOnlyCurrentReport('${escapeAttr(rep)}')">Apenas Atual</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="printSelectedReportsNow()">Imprimir Selecionados (${selectedSet.size})</button>
+                <button type="button" class="btn btn-sm" onclick="togglePrintSelectorPanel()">Fechar</button>
+              </div>
+            </div>
+            <div class="print-check-grid">
+              ${REPORT_CATALOG.map(item => {
+                const isChk = selectedSet.has(item.id);
+                return `
+                  <label class="print-check-item">
+                    <input type="checkbox" ${isChk ? "checked" : ""} onchange="togglePrintReportCheckbox('${escapeAttr(item.id)}', this.checked)" />
+                    <span>${escapeHtml(item.title)}</span>
+                  </label>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        ` : ""}
+
+        <div class="print-only-header">
+          <h2 style="margin:0 0 4px 0;">${escapeHtml(proj.code)} — ${escapeHtml(proj.name)}</h2>
+          <div style="font-size:12px;">
+            <strong>Cliente:</strong> ${escapeHtml(proj.client)} | <strong>Status:</strong> ${escapeHtml(proj.status)} |
+            <strong>Validade:</strong> ${escapeHtml(m.validity.dueDateStr)} (${escapeHtml(m.validity.label)}) |
+            <strong>Relatórios selecionados:</strong> ${selectedSet.size} de ${REPORT_CATALOG.length}
+          </div>
+        </div>
+
+        <div class="card" id="reportBody">
+          ${buildReportContent(rep, proj, m)}
+        </div>
+
+        <div id="printBatchContainer">
+          ${REPORT_CATALOG.map(item => {
+            const isSelected = selectedSet.has(item.id);
+            const hideOnScreen = !isSelected;
+            return `
+              <div class="card report-section ${isSelected ? "selected-for-print" : "not-selected-for-print"}" style="${hideOnScreen ? "display:none;" : "margin-top:10px;"}">
+                ${buildReportContent(item.id, proj, m)}
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+    }
+
+    function selectOnlyCurrentReport(repId) {
+      runStableUpdate(() => {
+        state.selectedPrintReports = [repId];
+      });
+    }
+
+    function selectReport(repId) {
+      runStableUpdate(() => {
+        state.activeReport = repId;
+      });
+    }
+
+    function renderProjectContextBanner(proj, m, explanation) {
+      return `
+        <div class="alert alert-info" style="margin-bottom:12px;">
+          <strong>Referência do Dado (${escapeHtml(proj.code)} — ${escapeHtml(proj.name)}):</strong> ${explanation}
+          <div class="muted" style="margin-top:4px;color:#1e3a8a;">
+            Cliente: <strong>${escapeHtml(proj.client)}</strong> | Perfil %V: <strong>${escapeHtml(m.prof.name)}</strong> | Prazo execução: <strong>${fmtNum(safeNum(proj.executionDays, 1), 0)} dia(s)</strong> | Validade: <strong>${escapeHtml(m.validity.dueDateStr)} (${escapeHtml(m.validity.label)})</strong>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildReportContent(rep, proj, m) {
+      const allRows = [{ p: proj, pm: m }];
+      const s = m.installmentSim;
+
+      if (rep === "installments-impact") {
+        return `
+          <div class="card-header">
+            <h2 class="card-title"><span class="pill-step">RELATÓRIO</span> Impacto do Parcelamento, Entrada e Custo Financeiro</h2>
+            <span class="badge badge-info">Prazo Médio Ponderado: ${fmtNum(s.avgWeightedDays, 1)}d</span>
+          </div>
+          ${renderProjectContextBanner(
+            proj,
+            m,
+            "Entrada é recebida no dia 0 sem desconto financeiro; as parcelas futuras sofrem desconto a valor presente conforme a taxa mensal de capital e os dias de carência/intervalo."
+          )}
+          <div class="grid-4" style="margin-bottom:12px;">
+            <div class="kpi">
+              <div class="kpi-label">Entrada (${fmtPct(s.downPaymentPct, 1)})</div>
+              <div class="kpi-value">${fmtMoney(s.downPaymentAmount)}</div>
+              <div class="kpi-sub">Saldo a parcelar: ${fmtMoney(s.remainingPrincipal)}</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Parcela (${s.n}x)</div>
+              <div class="kpi-value">${fmtMoney(s.rawInstallment)}</div>
+              <div class="kpi-sub">1ª parcela em ${s.firstDays}d | Intervalo ${s.stepDays}d</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Valor Presente &amp; Custo</div>
+              <div class="kpi-value">${fmtMoney(s.presentValue)}</div>
+              <div class="kpi-sub">Perda financeira: -${fmtMoney(s.financialCostAmount)} (${fmtPct(s.financialCostPctOfPrice)})</div>
+            </div>
+            <div class="kpi accent-border">
+              <div class="kpi-label">Margem Líquida Ajustada</div>
+              <div class="kpi-value">${fmtPct(s.adjustedNetMarginPct)}</div>
+              <div class="kpi-sub">Lucro ajustado: ${fmtMoney(s.adjustedNetProfit)}</div>
+            </div>
+          </div>
+
+          <div class="table-wrap" style="margin-bottom:14px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Lançamento</th>
+                  <th class="num">Prazo</th>
+                  <th class="num">Valor Nominal</th>
+                  <th class="num">Valor Presente</th>
+                  <th class="num">Custo Financeiro</th>
+                  <th>Referência do Dado</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${s.schedule.map(row => `
+                  <tr>
+                    <td><strong>${escapeHtml(row.parcela)}</strong></td>
+                    <td class="num">${row.diasPrazo}d</td>
+                    <td class="num">${fmtMoney(row.valorParcela)}</td>
+                    <td class="num"><strong>${fmtMoney(row.valorPresente)}</strong></td>
+                    <td class="num">${row.perdaFinanceira > 0 ? "-" + fmtMoney(row.perdaFinanceira) : fmtMoney(0)}</td>
+                    <td><span class="cell-note">${row.isDownPayment ? "Recebimento imediato no dia 0 (sem desconto de prazo)." : `Parcela descontada à taxa de ${fmtPct(s.monthlyRatePct, 2)}/mês por ${row.diasPrazo} dias.`}</span></td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Código</th>
+                  <th>Projeto</th>
+                  <th class="num">Entrada</th>
+                  <th class="num">Parcelas</th>
+                  <th class="num">Valor Parcela</th>
+                  <th class="num">Prazo Médio</th>
+                  <th class="num">Custo Fin.</th>
+                  <th class="num">Margem Base</th>
+                  <th class="num">Margem Ajustada</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${allRows.map(({ p, pm }) => {
+                  const ps = pm.installmentSim;
+                  return `
+                    <tr>
+                      <td><strong>${escapeHtml(p.code)}</strong></td>
+                      <td>${escapeHtml(p.name)}<span class="cell-note">Acréscimo repassado: ${ps.passInterest ? fmtPct(ps.clientAddPct, 1) : "Não"}</span></td>
+                      <td class="num">${fmtMoney(ps.downPaymentAmount)} (${fmtPct(ps.downPaymentPct, 0)})</td>
+                      <td class="num">${ps.n}x</td>
+                      <td class="num">${fmtMoney(ps.rawInstallment)}</td>
+                      <td class="num">${fmtNum(ps.avgWeightedDays, 1)}d</td>
+                      <td class="num">-${fmtMoney(ps.financialCostAmount)}</td>
+                      <td class="num">${fmtPct(pm.realAudit.netMarginPct)}</td>
+                      <td class="num"><strong>${fmtPct(ps.adjustedNetMarginPct)}</strong></td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      if (rep === "by-category") {
+        const rows = m.categoryBreakdown;
+        const maxCatReal = Math.max(1, ...rows.map(r => r.realizedTotal));
+        const topCat = [...rows].sort((a, b) => b.realizedTotal - a.realizedTotal)[0];
+
+        return `
+          <div class="card-header">
+            <h2 class="card-title"><span class="pill-step">RELATÓRIO</span> Detalhado por Categoria de Custo Direto (${escapeHtml(proj.code)})</h2>
+            <span class="badge badge-info">Maior Realizado: ${escapeHtml(topCat?.category || "-")}</span>
+          </div>
+          ${renderProjectContextBanner(
+            proj,
+            m,
+            "Cada categoria consolida itens de custo direto por natureza (materiais, mão de obra, terceiros, logística, equipamentos e perdas), exibindo peso no custo e no preço fechado."
+          )}
+          <div class="grid-3" style="margin-bottom:14px;">
+            <div class="kpi">
+              <div class="kpi-label">Subtotal Itens Orçados</div>
+              <div class="kpi-value">${fmtMoney(m.itemsBudgetSubtotal)}</div>
+              <div class="kpi-sub">Antes da reserva de perda (${fmtPct(proj.budgetLossPct, 1)})</div>
+            </div>
+            <div class="kpi accent-border">
+              <div class="kpi-label">Subtotal Itens Realizados</div>
+              <div class="kpi-value">${fmtMoney(m.itemsRealizedSubtotal)}</div>
+              <div class="kpi-sub">Peso no Preço Fechado: ${fmtPct(m.closedPrice > 0 ? (m.itemsRealizedSubtotal / m.closedPrice) * 100 : 0)}</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Desvio Total nas Categorias</div>
+              <div class="kpi-value">${(m.itemsRealizedSubtotal - m.itemsBudgetSubtotal) > 0 ? "+" : ""}${fmtMoney(m.itemsRealizedSubtotal - m.itemsBudgetSubtotal)}</div>
+              <div class="kpi-sub">Realizado menos Orçado nos itens</div>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Categoria de Custo Direto</th>
+                  <th class="num">Itens</th>
+                  <th class="num">Total Orçado</th>
+                  <th class="num">% Orçado</th>
+                  <th class="num">Total Realizado</th>
+                  <th class="num">% Realizado</th>
+                  <th class="num">Desvio (R$ / %)</th>
+                  <th class="num">% Preço Fechado</th>
+                  <th style="min-width:120px;">Peso Visual</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rows.map(r => {
+                  const pctBar = Math.min(100, (r.realizedTotal / maxCatReal) * 100);
+                  return `
+                    <tr>
+                      <td><strong>${escapeHtml(r.category)}</strong><span class="cell-note">Média por item realizado: ${fmtMoney(r.itemCount > 0 ? r.realizedTotal / r.itemCount : 0)}</span></td>
+                      <td class="num">${r.itemCount}</td>
+                      <td class="num">${fmtMoney(r.budgetTotal)}</td>
+                      <td class="num">${fmtPct(r.shareOfBudgetPct, 1)}</td>
+                      <td class="num"><strong>${fmtMoney(r.realizedTotal)}</strong></td>
+                      <td class="num">${fmtPct(r.shareOfRealizedPct, 1)}</td>
+                      <td class="num">
+                        <span class="badge ${r.variance > 0 ? "badge-bad" : (r.variance < 0 ? "badge-ok" : "badge-info")}">
+                          ${r.variance > 0 ? "+" : ""}${fmtMoney(r.variance)} (${r.budgetTotal > 0 ? (r.variancePct > 0 ? "+" : "") + fmtPct(r.variancePct, 1) : "-"})
+                        </span>
+                      </td>
+                      <td class="num">${fmtPct(r.impactOnClosedPricePct, 1)}</td>
+                      <td>
+                        <div class="bar-track" title="${fmtPct(r.shareOfRealizedPct, 1)} do custo realizado">
+                          <div class="bar-fill" style="width:${pctBar.toFixed(1)}%;"></div>
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                }).join("")}
+                <tr class="total-row">
+                  <td>TOTAL GERAL DOS ITENS</td>
+                  <td class="num">${proj.costItems.length}</td>
+                  <td class="num">${fmtMoney(m.itemsBudgetSubtotal)}</td>
+                  <td class="num">100,0%</td>
+                  <td class="num">${fmtMoney(m.itemsRealizedSubtotal)}</td>
+                  <td class="num">100,0%</td>
+                  <td class="num">${(m.itemsRealizedSubtotal - m.itemsBudgetSubtotal) > 0 ? "+" : ""}${fmtMoney(m.itemsRealizedSubtotal - m.itemsBudgetSubtotal)}</td>
+                  <td class="num">${fmtPct(m.closedPrice > 0 ? (m.itemsRealizedSubtotal / m.closedPrice) * 100 : 0, 1)}</td>
+                  <td></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      if (rep === "markup") {
+        return `
+          <div class="card-header">
+            <h2 class="card-title"><span class="pill-step">RELATÓRIO</span> Markup e Formação de Preço</h2>
+            <span class="badge badge-info">Divisor Ativo: ${m.isValidMarkup ? fmtNum(m.markupDivisor, 4) : "Bloqueado"}</span>
+          </div>
+          ${renderProjectContextBanner(
+            proj,
+            m,
+            "O preço sugerido divide o Custo Direto Orçado (CD + perda) por (1 - %V). A diferença entre preço fechado e sugerido mostra se o contrato está acima ou abaixo da meta de margem."
+          )}
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Código</th>
+                  <th>Projeto &amp; Perfil %V</th>
+                  <th class="num">CD Orçado</th>
+                  <th class="num">Soma %V</th>
+                  <th class="num">Markup Div.</th>
+                  <th class="num">Markup Mult.</th>
+                  <th class="num">Preço Sugerido</th>
+                  <th class="num">Preço Fechado</th>
+                  <th class="num">Dif. vs. Sugerido</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${allRows.map(({ p, pm }) => {
+                  const diffPrice = pm.closedPrice - pm.suggestedPrice;
+                  return `
+                    <tr>
+                      <td><strong>${escapeHtml(p.code)}</strong></td>
+                      <td>
+                        <strong>${escapeHtml(p.name)}</strong>
+                        <span class="cell-note">Perfil: ${escapeHtml(pm.prof.name)} (Imp ${fmtPct(pm.taxPct,1)} + Tax ${fmtPct(pm.feePct,1)} + Com ${fmtPct(pm.commPct,1)} + Fix ${fmtPct(pm.fixedPct,1)} + Meta ${fmtPct(pm.targetNetPct,1)})</span>
+                      </td>
+                      <td class="num">${fmtMoney(pm.budgetCD)}<span class="cell-note">Perda: ${fmtPct(p.budgetLossPct,1)}</span></td>
+                      <td class="num">${fmtPct(pm.totalPctV)}</td>
+                      <td class="num">${pm.isValidMarkup ? fmtNum(pm.markupDivisor, 4) : "-"}</td>
+                      <td class="num">${pm.markupMultiplier ? fmtNum(pm.markupMultiplier, 4) + "x" : "-"}</td>
+                      <td class="num"><strong>${pm.isValidMarkup ? fmtMoney(pm.suggestedPrice) : "Inválido"}</strong></td>
+                      <td class="num">${fmtMoney(pm.closedPrice)}</td>
+                      <td class="num"><span class="badge ${diffPrice >= 0 ? "badge-ok" : "badge-warn"}">${diffPrice >= 0 ? "+" : ""}${fmtMoney(diffPrice)}</span></td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      if (rep === "gross") {
+        return `
+          <div class="card-header">
+            <h2 class="card-title"><span class="pill-step">RELATÓRIO</span> Margem Bruta (Receita - Custo Direto)</h2>
+          </div>
+          ${renderProjectContextBanner(
+            proj,
+            m,
+            "Mede o ganho bruto direto da operação antes de impostos sobre venda, taxas, comissões e rateio fixo. Indica se o preço cobre o custo de execução."
+          )}
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Código</th>
+                  <th>Projeto</th>
+                  <th class="num">Preço Fechado</th>
+                  <th class="num">CD Realizado</th>
+                  <th class="num">Margem Bruta (R$)</th>
+                  <th class="num">Margem Bruta (%)</th>
+                  <th>Referência Operacional</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${allRows.map(({ p, pm }) => `
+                  <tr>
+                    <td><strong>${escapeHtml(p.code)}</strong></td>
+                    <td><strong>${escapeHtml(p.name)}</strong><span class="cell-note">Cliente: ${escapeHtml(p.client)}</span></td>
+                    <td class="num">${fmtMoney(pm.closedPrice)}</td>
+                    <td class="num">${fmtMoney(pm.realizedCD)}<span class="cell-note">Orçado: ${fmtMoney(pm.budgetCD)}</span></td>
+                    <td class="num"><strong>${fmtMoney(pm.realAudit.grossProfit)}</strong></td>
+                    <td class="num"><strong>${fmtPct(pm.realAudit.grossMarginPct)}</strong></td>
+                    <td><span class="cell-note">${pm.realAudit.grossProfit >= 0 ? "Cobre o custo direto realizado com sobra bruta." : "Atenção: custo direto supera o preço fechado."}</span></td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      if (rep === "contribution") {
+        return `
+          <div class="card-header">
+            <h2 class="card-title"><span class="pill-step">RELATÓRIO</span> Margem de Contribuição</h2>
+          </div>
+          ${renderProjectContextBanner(
+            proj,
+            m,
+            "Margem de Contribuição = Preço Fechado - CD Realizado - Variáveis de Venda (impostos + taxas + comissão). Mostra quanto o projeto gera para pagar despesas fixas e lucro."
+          )}
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Código</th>
+                  <th>Projeto</th>
+                  <th class="num">Preço Fechado</th>
+                  <th class="num">CD Realizado</th>
+                  <th class="num">Variáveis Venda</th>
+                  <th class="num">Contribuição (R$)</th>
+                  <th class="num">Contribuição (%)</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${allRows.map(({ p, pm }) => `
+                  <tr>
+                    <td><strong>${escapeHtml(p.code)}</strong></td>
+                    <td><strong>${escapeHtml(p.name)}</strong><span class="cell-note">% Variáveis: ${fmtPct(pm.varSellPct, 1)} (Imp + Tax + Com)</span></td>
+                    <td class="num">${fmtMoney(pm.closedPrice)}</td>
+                    <td class="num">${fmtMoney(pm.realizedCD)}</td>
+                    <td class="num">-${fmtMoney(pm.realAudit.varCost)}</td>
+                    <td class="num"><strong>${fmtMoney(pm.realAudit.contribMargin)}</strong></td>
+                    <td class="num"><strong>${fmtPct(pm.realAudit.contribMarginPct)}</strong></td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      if (rep === "net") {
+        return `
+          <div class="card-header">
+            <h2 class="card-title"><span class="pill-step">RELATÓRIO</span> Margem Líquida Real &amp; Ajustada ao Prazo</h2>
+          </div>
+          ${renderProjectContextBanner(
+            proj,
+            m,
+            "Apura o lucro líquido final descontando custos diretos realizados, variáveis de venda, rateio de despesa fixa e o custo financeiro do parcelamento/prazo."
+          )}
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Código</th>
+                  <th>Projeto</th>
+                  <th class="num">Preço Fechado</th>
+                  <th class="num">Rateio Fixo</th>
+                  <th class="num">Custo Fin. Prazo</th>
+                  <th class="num">Lucro Líquido Ajust.</th>
+                  <th class="num">Margem Líq. Ajust.</th>
+                  <th class="num">Lucro / Dia</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${allRows.map(({ p, pm }) => `
+                  <tr>
+                    <td><strong>${escapeHtml(p.code)}</strong></td>
+                    <td><strong>${escapeHtml(p.name)}</strong><span class="cell-note">Meta perfil: ${fmtPct(pm.targetNetPct, 1)} | Execução: ${fmtNum(safeNum(p.executionDays,1),0)}d</span></td>
+                    <td class="num">${fmtMoney(pm.closedPrice)}</td>
+                    <td class="num">-${fmtMoney(pm.realAudit.fixedCost)}</td>
+                    <td class="num">-${fmtMoney(pm.installmentSim.financialCostAmount)}</td>
+                    <td class="num"><strong>${fmtMoney(pm.installmentSim.adjustedNetProfit)}</strong></td>
+                    <td class="num"><strong>${fmtPct(pm.installmentSim.adjustedNetMarginPct)}</strong></td>
+                    <td class="num">${fmtMoney(pm.netProfitPerDay)}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      if (rep === "breakeven") {
+        return `
+          <div class="card-header">
+            <h2 class="card-title"><span class="pill-step">RELATÓRIO</span> Ponto de Equilíbrio (Break-Even)</h2>
+          </div>
+          ${renderProjectContextBanner(
+            proj,
+            m,
+            "Indica o faturamento mínimo necessário para cobrir o CD orçado mais os percentuais de variáveis de venda e rateio fixo, zerando o lucro líquido (margem líquida = 0%)."
+          )}
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Código</th>
+                  <th>Projeto</th>
+                  <th class="num">CD Orçado</th>
+                  <th class="num">% Var + Fixo</th>
+                  <th class="num">Ponto de Equilíbrio</th>
+                  <th class="num">Preço Fechado</th>
+                  <th>Situação &amp; Margem de Segurança</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${allRows.map(({ p, pm }) => {
+                  const ok = pm.closedPrice >= pm.breakEvenRevenue;
+                  const diffBe = pm.closedPrice - pm.breakEvenRevenue;
+                  return `
+                    <tr>
+                      <td><strong>${escapeHtml(p.code)}</strong></td>
+                      <td><strong>${escapeHtml(p.name)}</strong></td>
+                      <td class="num">${fmtMoney(pm.budgetCD)}</td>
+                      <td class="num">${fmtPct(pm.varSellPct + pm.fixedPct)}</td>
+                      <td class="num"><strong>${fmtMoney(pm.breakEvenRevenue)}</strong></td>
+                      <td class="num">${fmtMoney(pm.closedPrice)}</td>
+                      <td>
+                        <span class="badge ${ok ? "badge-ok" : "badge-bad"}">${ok ? "Acima do Equilíbrio" : "Abaixo do Equilíbrio"}</span>
+                        <span class="cell-note">Folga/déficit vs. equilíbrio: ${diffBe >= 0 ? "+" : ""}${fmtMoney(diffBe)}</span>
+                      </td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      if (rep === "variance") {
+        return `
+          <div class="card-header">
+            <h2 class="card-title"><span class="pill-step">RELATÓRIO</span> Orçado vs. Realizado (${escapeHtml(proj.code)})</h2>
+            <span class="badge ${(m.itemsRealizedSubtotal - m.itemsBudgetSubtotal) > 0 ? "badge-bad" : "badge-ok"}">
+              Desvio Itens: ${(m.itemsRealizedSubtotal - m.itemsBudgetSubtotal) > 0 ? "+" : ""}${fmtMoney(m.itemsRealizedSubtotal - m.itemsBudgetSubtotal)}
+            </span>
+          </div>
+          ${renderProjectContextBanner(
+            proj,
+            m,
+            "Compara cada item cadastrado entre o valor unitário/total orçado e o realizado, destacando estouros de custo ou economias de compra/execução."
+          )}
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Item</th>
+                  <th>Categoria &amp; Un.</th>
+                  <th class="num">Qtd</th>
+                  <th class="num">Unit. Orç / Real</th>
+                  <th class="num">Total Orçado</th>
+                  <th class="num">Total Realizado</th>
+                  <th class="num">Desvio</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${proj.costItems.map(it => {
+                  const q = safeNum(it.qty, 0);
+                  const bu = safeNum(it.budgetUnit, 0);
+                  const ru = safeNum(it.realizedUnit, 0);
+                  const tb = q * bu;
+                  const tr = q * ru;
+                  const d = tr - tb;
+                  return `
+                    <tr>
+                      <td><strong>${escapeHtml(it.description)}</strong></td>
+                      <td>${escapeHtml(it.category)} <span class="cell-note">Unidade: ${escapeHtml(it.unit)}</span></td>
+                      <td class="num">${fmtNum(q, 2)}</td>
+                      <td class="num">${fmtMoney(bu)} / ${fmtMoney(ru)}</td>
+                      <td class="num">${fmtMoney(tb)}</td>
+                      <td class="num"><strong>${fmtMoney(tr)}</strong></td>
+                      <td class="num"><span class="badge ${d > 0 ? "badge-bad" : (d < 0 ? "badge-ok" : "badge-info")}">${d > 0 ? "+" : ""}${fmtMoney(d)}</span></td>
+                    </tr>
+                  `;
+                }).join("") || `<tr><td colspan="7" class="muted">Nenhum item cadastrado.</td></tr>`}
+                <tr class="total-row">
+                  <td colspan="4">TOTAL DOS ITENS (SEM RESERVA DE PERDA)</td>
+                  <td class="num">${fmtMoney(m.itemsBudgetSubtotal)}</td>
+                  <td class="num">${fmtMoney(m.itemsRealizedSubtotal)}</td>
+                  <td class="num">${(m.itemsRealizedSubtotal - m.itemsBudgetSubtotal) > 0 ? "+" : ""}${fmtMoney(m.itemsRealizedSubtotal - m.itemsBudgetSubtotal)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      // scope
+      return `
+        <div class="card-header">
+          <h2 class="card-title"><span class="pill-step">RELATÓRIO</span> Proposta, Prazo, Reajuste &amp; Fora de Escopo (${escapeHtml(proj.code)})</h2>
+          <span class="badge ${m.validity.badgeClass}">${escapeHtml(m.validity.label)}</span>
+        </div>
+        ${renderProjectContextBanner(
+          proj,
+          m,
+          "Consolida validade comercial, condições de pagamento, gatilho de reajuste e cláusulas de exclusão de escopo para resguardar a margem contra aditivos não cobrados."
+        )}
+        <div class="grid-2" style="margin-bottom:12px;">
+          <div class="kpi">
+            <div class="kpi-label">Emissão &amp; Vencimento</div>
+            <div class="kpi-value">${escapeHtml(m.validity.dueDateStr)}</div>
+            <div class="kpi-sub">Emitida em ${escapeHtml(proj.issueDate || "-")} | Validade: ${Math.round(safeNum(proj.validityDays, 15))} dias</div>
+          </div>
+          <div class="kpi accent-border">
+            <div class="kpi-label">Condição de Pagamento</div>
+            <div class="kpi-value" style="font-size:15px;">${escapeHtml(proj.paymentTerm || "-")}</div>
+            <div class="kpi-sub">${s.downPaymentAmount > 0 ? `Entrada ${fmtMoney(s.downPaymentAmount)} + ${s.n}x de ${fmtMoney(s.rawInstallment)}` : `${s.n}x de ${fmtMoney(s.rawInstallment)}`}</div>
+          </div>
+        </div>
+        <div class="field-box" style="margin-bottom:12px;">
+          <div class="field-label">Regra / Gatilho de Reajuste</div>
+          <div class="field-help" style="font-size:12.5px;">${escapeHtml(proj.readjustRule || "-")}</div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Item Fora de Escopo</th>
+                <th>Regra / Tratamento via Aditivo &amp; Impacto na Margem</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${proj.exclusions.map(ex => `
+                <tr>
+                  <td><strong>${escapeHtml(ex.title)}</strong></td>
+                  <td>${escapeHtml(ex.detail)}<span class="cell-note">Exigir aprovação formal antes da execução evita absorver custo direto fora do CD orçado.</span></td>
+                </tr>
+              `).join("") || `<tr><td colspan="2" class="muted">Nenhuma exclusão registrada.</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function exportCurrentReportCSV() {
+      const proj = getActiveProject();
+      const m = computeProjectMetrics(proj);
+      const rep = state.activeReport || "markup";
+      const lines = [];
+
+      if (rep === "installments-impact") {
+        lines.push(["Codigo", "Projeto", "Entrada_Valor", "Entrada_Pct", "Parcelas", "Valor_Parcela", "Prazo_Medio_Dias", "Custo_Financeiro", "Margem_Base_Pct", "Margem_Ajustada_Pct"].join(";"));
+        state.projects.forEach(p => {
+          const pm = computeProjectMetrics(p);
+          const s = pm.installmentSim;
+          lines.push([
+            p.code, p.name, s.downPaymentAmount.toFixed(2), s.downPaymentPct.toFixed(2),
+            s.n, s.rawInstallment.toFixed(2),
+            s.avgWeightedDays.toFixed(1), s.financialCostAmount.toFixed(2),
+            pm.realAudit.netMarginPct.toFixed(2), s.adjustedNetMarginPct.toFixed(2)
+          ].map(csvCell).join(";"));
+        });
+      } else if (rep === "by-category") {
+        lines.push(["Codigo", "Projeto", "Categoria", "Itens", "Total_Orcado", "Pct_Orcado", "Total_Realizado", "Pct_Realizado", "Desvio", "Pct_Preco_Fechado"].join(";"));
+        m.categoryBreakdown.forEach(r => {
+          lines.push([
+            proj.code, proj.name, r.category, r.itemCount,
+            r.budgetTotal.toFixed(2), r.shareOfBudgetPct.toFixed(2),
+            r.realizedTotal.toFixed(2), r.shareOfRealizedPct.toFixed(2),
+            r.variance.toFixed(2), r.impactOnClosedPricePct.toFixed(2)
+          ].map(csvCell).join(";"));
+        });
+      } else if (rep === "variance") {
+        lines.push(["Codigo", "Projeto", "Item", "Categoria", "Qtd", "Total_Orcado", "Total_Realizado", "Desvio"].join(";"));
+        proj.costItems.forEach(it => {
+          const q = safeNum(it.qty, 0);
+          const tb = q * safeNum(it.budgetUnit, 0);
+          const tr = q * safeNum(it.realizedUnit, 0);
+          lines.push([proj.code, proj.name, it.description, it.category, q, tb.toFixed(2), tr.toFixed(2), (tr - tb).toFixed(2)].map(csvCell).join(";"));
+        });
+      } else {
+        lines.push(["Codigo", "Projeto", "Cliente", "CD_Orcado", "CD_Realizado", "Preco_Sugerido", "Preco_Fechado", "Margem_Bruta_Pct", "Margem_Contribuicao_Pct", "Margem_Liquida_Ajustada_Pct", "Ponto_Equilibrio"].join(";"));
+        state.projects.forEach(p => {
+          const pm = computeProjectMetrics(p);
+          lines.push([
+            p.code, p.name, p.client,
+            pm.budgetCD.toFixed(2), pm.realizedCD.toFixed(2),
+            pm.suggestedPrice.toFixed(2), pm.closedPrice.toFixed(2),
+            pm.realAudit.grossMarginPct.toFixed(2),
+            pm.realAudit.contribMarginPct.toFixed(2),
+            pm.installmentSim.adjustedNetMarginPct.toFixed(2),
+            pm.breakEvenRevenue.toFixed(2)
+          ].map(csvCell).join(";"));
+        });
+      }
+
+      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `relatorio_${rep}_${proj.code}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function csvCell(v) {
+      const s = String(v ?? "").replace(/"/g, '""');
+      return `"${s}"`;
+    }
+
+    // ==================== 5. SUPABASE, SQL & BACKUP JSON ====================
+
+    function renderBackupView(proj, m) {
+      const jsonStr = JSON.stringify({
+        profiles: state.profiles,
+        projects: state.projects,
+        activeProjectId: state.activeProjectId
+      }, null, 2);
+
+      const statusBadge = !SbCloud.isReady()
+        ? `<span class="badge badge-warn">Não Configurado</span>`
+        : !SbCloud.isAuthenticated()
+          ? `<span class="badge badge-info">Conectado (Aguardando Login)</span>`
+          : SbCloud.lastError
+            ? `<span class="badge badge-bad">Erro SQL/RLS</span>`
+            : SbCloud.canSync()
+              ? `<span class="badge badge-ok">Cloud Ativo (${escapeHtml(SbCloud.session.user.email)})</span>`
+              : `<span class="badge badge-warn">Acesso Restrito</span>`;
+
+      return `
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">5. Configuração Supabase, Script SQL &amp; Backup JSON</h1>
+            <p class="page-desc">
+              Cadastre a URL e a Anon/Publishable Key do seu projeto Supabase, copie o SQL refeito das tabelas com RLS e gerencie backups em JSON.
+            </p>
+          </div>
+          <div class="actions-row no-print">
+            <button type="button" class="btn btn-primary" onclick="downloadBackupJSON()">Baixar Arquivo JSON</button>
+            <button type="button" class="btn btn-dark" onclick="openAuthModal()">Login / Conta Cloud</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="resetDemoData()">Restaurar Dados Iniciais</button>
+          </div>
+        </div>
+
+        <!-- CARD 1: CADASTRO DE CREDENCIAIS DO SUPABASE -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title"><span class="pill-step">SUPABASE</span> Cadastro das Credenciais do Servidor</h2>
+            ${statusBadge}
+          </div>
+
+          <div class="form-grid">
+            <div class="field-box">
+              <label class="field-label" for="pageSbUrlInput">Project URL (SUPABASE_URL) <span class="field-unit">URL</span></label>
+              <input id="pageSbUrlInput" type="text" value="${escapeAttr(SbCloud.url || "")}" placeholder="https://seu-projeto.supabase.co" />
+              <div class="field-help"><strong>Onde encontrar:</strong> No painel do Supabase em <em>Project Settings &rarr; API &rarr; Project URL</em>.</div>
+            </div>
+
+            <div class="field-box">
+              <label class="field-label" for="pageSbKeyInput">Anon / Publishable Key <span class="field-unit">KEY</span></label>
+              <input id="pageSbKeyInput" type="password" value="${escapeAttr(SbCloud.anonKey || "")}" placeholder="eyJhbGci... ou sb_publishable_..." />
+              <div class="field-help"><strong>Onde encontrar:</strong> No painel do Supabase em <em>Project Settings &rarr; API &rarr; Project API keys</em> (<code>anon public</code> ou <code>publishable</code>).</div>
+            </div>
+          </div>
+
+          <div class="actions-row" style="margin-top:12px;">
+            <button type="button" class="btn btn-primary" onclick="saveSupabaseCredentialsFromBackupPage()">Salvar Credenciais Supabase</button>
+            <button type="button" class="btn btn-dark" onclick="openAuthModal()">Abrir Login / Cadastro</button>
+            <button type="button" class="btn" onclick="pushStateToCloud(true)">Enviar Local &rarr; Nuvem</button>
+            <button type="button" class="btn" onclick="pullStateFromCloud(true)">Baixar Nuvem &rarr; Local</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="clearSupabaseCredentials()">Limpar Credenciais</button>
+          </div>
+          <p id="pageSbFeedback" class="muted" style="margin:8px 0 0 0;font-weight:700;"></p>
+        </div>
+
+        <!-- CARD 2: SCRIPT SQL COMPLETO PARA O SUPABASE -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title"><span class="pill-step">SQL</span> Estrutura do Banco de Dados (Refeito do Zero)</h2>
+            <button type="button" class="btn btn-primary btn-sm" onclick="copySupabaseSql()">Copiar SQL Completo</button>
+          </div>
+
+          <div class="alert alert-info">
+            <strong>Passos para ativar a nuvem:</strong><br/>
+            1) No <strong>SQL Editor</strong> do Supabase, cole e execute o script abaixo (ele concede <code>GRANT</code>, cria <code>profiles</code> e <code>gsm_state</code> e faz backfill dos usuários já cadastrados);<br/>
+            2) Em <strong>Authentication &rarr; Providers &rarr; Email</strong>, deixe <em>Confirm email</em> desativado se quiser entrar imediatamente;<br/>
+            3) Entre com seu e-mail e senha no botão <em>Login / Conta Cloud</em> — a sincronização inicia automaticamente.
+          </div>
+
+          <div class="field-box">
+            <label class="field-label" for="supabaseSqlArea">Script SQL para PostgreSQL / Supabase <span class="field-unit">SQL</span></label>
+            <textarea id="supabaseSqlArea" readonly style="min-height:260px; font-family:monospace; font-size:12px;">${escapeHtml(SUPABASE_SCHEMA_SQL)}</textarea>
+          </div>
+          <p id="sqlCopyFeedback" class="muted" style="margin:8px 0 0 0;font-weight:700;color:var(--success);"></p>
+        </div>
+
+        <!-- CARD 3: BACKUP JSON LOCAL -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title"><span class="pill-step">JSON</span> Exportar / Importar Backup Local</h2>
+          </div>
+          <div class="field-box">
+            <label class="field-label" for="jsonBackupArea">Conteúdo JSON da Base <span class="field-unit">JSON</span></label>
+            <textarea id="jsonBackupArea" style="min-height:200px; font-family:monospace; font-size:12px;">${escapeHtml(jsonStr)}</textarea>
+            <div class="field-help"><strong>O que é:</strong> Cópia completa dos projetos, custos, escopo e perfis. <strong>Para que serve:</strong> Migrar entre dispositivos ou guardar backup offline.</div>
+          </div>
+          <div class="actions-row" style="margin-top:10px;">
+            <button type="button" class="btn btn-dark" onclick="applyJSONFromTextarea()">Aplicar JSON no Aplicativo</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function downloadBackupJSON() {
+      const data = JSON.stringify({
+        profiles: state.profiles,
+        projects: state.projects,
+        activeProjectId: state.activeProjectId
+      }, null, 2);
+      const blob = new Blob([data], { type: "application/json;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `gsm_precificacao_backup_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function applyJSONFromTextarea() {
+      const ta = document.getElementById("jsonBackupArea");
+      if (!ta) return;
+      try {
+        const parsed = JSON.parse(ta.value);
+        if (!Array.isArray(parsed.projects) || parsed.projects.length === 0) {
+          alert("O JSON precisa conter um array 'projects' com ao menos um projeto.");
+          return;
+        }
+        runStableUpdate(() => {
+          state.projects = parsed.projects;
+          if (Array.isArray(parsed.profiles) && parsed.profiles.length > 0) {
+            state.profiles = parsed.profiles;
+          }
+          state.activeProjectId = parsed.activeProjectId || state.projects[0].id;
+          state.editingCostItemId = null;
+          state.editingExclusionId = null;
+          state.editingProfileId = null;
+        });
+        alert("Backup JSON aplicado com sucesso!");
+      } catch (e) {
+        alert("JSON inválido: " + e.message);
+      }
+    }
+
+    function resetDemoData() {
+      if (!confirm("Isso substituirá os dados atuais pelos exemplos iniciais. Deseja continuar?")) return;
+      runStableUpdate(() => {
+        state = structuredClone(DEFAULT_STATE);
+      });
+    }
+
+    window.addEventListener("resize", adjustSidebarFontSize);
+    if (SbCloud.isReady()) {
+      SbCloud.bootstrapSession(false);
+    }
+    renderAll();
+  </script>
+</body>
+</html>
