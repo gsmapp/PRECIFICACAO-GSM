@@ -2,7 +2,16 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#f26522" />
+  <meta name="description" content="Engenharia de custos, markup, margens, parcelamento e auditoria de projetos." />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="GSM Preço" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <title>GSM Precificação &amp; Margens — Engenharia de Custos e Auditoria</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
@@ -89,6 +98,10 @@
       min-width: 0 !important;
       box-sizing: border-box !important;
     }
+
+    [hidden] { display: none !important; }
+
+    #printBatchContainer { display: none; }
 
     .table-wrap { overflow-x: auto; }
     table { table-layout: auto; }
@@ -413,9 +426,9 @@
       border: 1px solid var(--border);
     }
 
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 14px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
-    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 12px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 195px), 1fr)); gap: 12px; }
 
     /* KPI Box */
     .kpi {
@@ -453,7 +466,7 @@
     /* Form Fields */
     .form-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(255px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 255px), 1fr));
       gap: 12px;
     }
 
@@ -732,7 +745,7 @@
 
     .print-check-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
       gap: 8px;
       margin-top: 10px;
     }
@@ -868,6 +881,9 @@
       #reportBody {
         display: none !important;
       }
+      #printBatchContainer {
+        display: block !important;
+      }
       #printBatchContainer .report-section.selected-for-print {
         display: block !important;
       }
@@ -909,6 +925,7 @@
         <button type="button" class="quick-btn" data-route="installments" onclick="navigateTo('installments')">Parcelamento</button>
         <button type="button" class="quick-btn" data-route="reports" onclick="navigateTo('reports')">Relatórios</button>
       </div>
+      <button type="button" class="btn btn-dark btn-sm" id="btnInstallPwa" hidden onclick="installPwa()">Instalar App</button>
       <button type="button" class="btn btn-dark btn-sm" id="btnAuthModal" onclick="openAuthModal()">Supabase / Cloud</button>
       <button type="button" class="btn btn-dark btn-sm" onclick="saveCurrentProjectSnapshot()">Salvar Agora</button>
     </div>
@@ -1057,38 +1074,15 @@
   <div class="modal-backdrop" id="authModalBackdrop" onclick="if(event.target===this)closeAuthModal()">
     <div class="modal-card">
       <div class="card-header" style="margin-bottom:10px;padding-bottom:8px;">
-        <h3 class="card-title" id="authModalTitle">Conexão e Acesso Supabase</h3>
+        <h3 class="card-title" id="authModalTitle">Acesso à Nuvem</h3>
         <button type="button" class="btn btn-sm" onclick="closeAuthModal()">✕</button>
       </div>
 
       <div id="authStatusBox" class="alert alert-info" style="margin-bottom:10px;"></div>
 
-      <!-- SEÇÃO DE CADASTRO DAS CREDENCIAIS DO SERVIDOR SUPABASE -->
-      <div class="config-collapse-box">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
-          <strong style="font-size:12.5px;">1. Credenciais do Projeto Supabase</strong>
-          <button type="button" class="btn btn-sm" onclick="navigateTo('backup'); closeAuthModal();">Ver Script SQL</button>
-        </div>
-        <div style="display:flex;flex-direction:column;gap:8px;">
-          <div>
-            <label class="field-label" for="modalSbUrlInput" style="font-size:12px;">Project URL (SUPABASE_URL)</label>
-            <input id="modalSbUrlInput" type="text" placeholder="https://seu-projeto.supabase.co" />
-          </div>
-          <div>
-            <label class="field-label" for="modalSbKeyInput" style="font-size:12px;">Anon / Publishable Key</label>
-            <input id="modalSbKeyInput" type="password" placeholder="eyJhbGci... ou sb_publishable_..." />
-          </div>
-          <div class="actions-row">
-            <button type="button" class="btn btn-primary btn-sm" onclick="saveSupabaseCredentialsFromModal()">Salvar Conexão</button>
-            <button type="button" class="btn btn-sm" onclick="manualPullAndSync()">Sincronizar Agora</button>
-            <button type="button" class="btn btn-danger btn-sm" onclick="clearSupabaseCredentials()">Limpar</button>
-          </div>
-        </div>
-      </div>
-
       <!-- SEÇÃO DE LOGIN / CADASTRO DE USUÁRIO -->
       <div id="authFormFields" style="display:flex;flex-direction:column;gap:10px;">
-        <strong style="font-size:12.5px;">2. Autenticação do Usuário (E-mail e Senha)</strong>
+        <strong style="font-size:12.5px;">Autenticação do Usuário (E-mail e Senha)</strong>
         <div id="authNomeWrap" style="display:none;">
           <label class="field-label" for="authNomeInput">Nome Completo</label>
           <input id="authNomeInput" type="text" placeholder="Ex.: Responsável GSM" />
@@ -1117,6 +1111,10 @@
   <script>
     // ==================== CAMADA SUPABASE REFEITA DO ZERO ====================
     const SB_CONFIG_STORAGE_KEY = "gsm_precificacao_supabase_cfg_v2";
+
+    // Credenciais embutidas (chave publishable é pública por design; a proteção é feita pelo RLS do banco)
+    const SB_DEFAULT_URL = "https://ulkfzxugxajloigmnaeo.supabase.co";
+    const SB_DEFAULT_KEY = "sb_publishable_VJ1UDU1FPPOf5xou7MrbTg_Bxd0o9OW";
 
     const SUPABASE_SCHEMA_SQL = `-- =====================================================================
 -- GSM PRECIFICAÇÃO & MARGENS — RECONSTRUÇÃO COMPLETA DO BANCO (Supabase)
@@ -1280,17 +1278,7 @@ notify pgrst, 'reload schema';
       isSignUpMode: false,
 
       loadConfig() {
-        try {
-          const raw = localStorage.getItem(SB_CONFIG_STORAGE_KEY) || localStorage.getItem("gsm_precificacao_supabase_cfg_v1");
-          if (!raw) return { url: "", anonKey: "" };
-          const parsed = JSON.parse(raw);
-          return {
-            url: String(parsed.url || "").trim().replace(/\/+$/, ""),
-            anonKey: String(parsed.anonKey || "").trim()
-          };
-        } catch (_) {
-          return { url: "", anonKey: "" };
-        }
+        return { url: SB_DEFAULT_URL, anonKey: SB_DEFAULT_KEY };
       },
 
       isReady() {
@@ -1336,7 +1324,7 @@ notify pgrst, 'reload schema';
               updateAuthModalUI();
               updateBadges();
             } else if (event === "TOKEN_REFRESHED" || event === "INITIAL_SESSION") {
-              this.bootstrapSession(false);
+              setTimeout(() => this.bootstrapSession(false), 0);
             }
           });
           this.authSub = data?.subscription || null;
@@ -2472,26 +2460,100 @@ notify pgrst, 'reload schema';
       }
     }
 
+    let __lastViewKey = "";
+
+    function morphNode(oldN, newN) {
+      if (oldN.nodeType !== newN.nodeType || oldN.nodeName !== newN.nodeName) {
+        oldN.replaceWith(newN.cloneNode(true));
+        return;
+      }
+      if (oldN.nodeType === 3 || oldN.nodeType === 8) {
+        if (oldN.nodeValue !== newN.nodeValue) oldN.nodeValue = newN.nodeValue;
+        return;
+      }
+      if (oldN.nodeType !== 1) return;
+
+      const tag = oldN.nodeName;
+      const isField = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+      const focused = isField && oldN === document.activeElement;
+
+      Array.from(oldN.attributes).forEach(a => {
+        if (!newN.hasAttribute(a.name) && !(focused && a.name === "value")) oldN.removeAttribute(a.name);
+      });
+      Array.from(newN.attributes).forEach(a => {
+        if (focused && a.name === "value") return;
+        if (oldN.getAttribute(a.name) !== a.value) oldN.setAttribute(a.name, a.value);
+      });
+
+      if (tag === "TEXTAREA") {
+        if (!focused && oldN.value !== newN.value) oldN.value = newN.value;
+        return;
+      }
+      if (tag === "INPUT") {
+        if (oldN.type === "checkbox" || oldN.type === "radio") {
+          oldN.checked = newN.checked;
+        } else if (!focused && oldN.value !== newN.value) {
+          oldN.value = newN.value;
+        }
+        return;
+      }
+
+      const oc = Array.from(oldN.childNodes);
+      const nc = Array.from(newN.childNodes);
+      const max = Math.max(oc.length, nc.length);
+      for (let k = 0; k < max; k++) {
+        if (!oc[k]) oldN.appendChild(nc[k].cloneNode(true));
+        else if (!nc[k]) oldN.removeChild(oc[k]);
+        else morphNode(oc[k], nc[k]);
+      }
+      if (tag === "SELECT" && !focused) {
+        const want = newN.value;
+        if (oldN.value !== want) oldN.value = want;
+      }
+    }
+
+    function patchContainer(container, html, key) {
+      if (key !== __lastViewKey || !container.firstChild) {
+        container.innerHTML = html;
+        __lastViewKey = key;
+        return;
+      }
+      const tmp = document.createElement("div");
+      tmp.innerHTML = html;
+      const oc = Array.from(container.childNodes);
+      const nc = Array.from(tmp.childNodes);
+      const max = Math.max(oc.length, nc.length);
+      for (let k = 0; k < max; k++) {
+        if (!oc[k]) container.appendChild(nc[k].cloneNode(true));
+        else if (!nc[k]) container.removeChild(oc[k]);
+        else morphNode(oc[k], nc[k]);
+      }
+    }
+
     function renderAll() {
       updateBadges();
       const container = document.getElementById("viewContainer");
       const proj = getActiveProject();
       const m = computeProjectMetrics(proj);
+      let html = "";
 
       switch (state.activeRoute) {
-        case "dashboard": container.innerHTML = renderDashboard(proj, m); break;
-        case "projects-crud": container.innerHTML = renderProjectsCrud(proj, m); break;
-        case "cd-items": container.innerHTML = renderCostItemsView(proj, m); break;
-        case "cd-summary": container.innerHTML = renderCostSummaryView(proj, m); break;
-        case "pct-profiles": container.innerHTML = renderPctProfilesView(proj, m); break;
-        case "pct-project": container.innerHTML = renderPctProjectView(proj, m); break;
-        case "markup-sim": container.innerHTML = renderMarkupSimView(proj, m); break;
-        case "installments": container.innerHTML = renderInstallmentsView(proj, m); break;
-        case "scope-validity": container.innerHTML = renderScopeValidityView(proj, m); break;
-        case "reports": container.innerHTML = renderReportsView(proj, m); break;
-        case "backup": container.innerHTML = renderBackupView(proj, m); break;
-        default: container.innerHTML = renderDashboard(proj, m);
+        case "dashboard": html = renderDashboard(proj, m); break;
+        case "projects-crud": html = renderProjectsCrud(proj, m); break;
+        case "cd-items": html = renderCostItemsView(proj, m); break;
+        case "cd-summary": html = renderCostSummaryView(proj, m); break;
+        case "pct-profiles": html = renderPctProfilesView(proj, m); break;
+        case "pct-project": html = renderPctProjectView(proj, m); break;
+        case "markup-sim": html = renderMarkupSimView(proj, m); break;
+        case "installments": html = renderInstallmentsView(proj, m); break;
+        case "scope-validity": html = renderScopeValidityView(proj, m); break;
+        case "reports": html = renderReportsView(proj, m); break;
+        case "backup": html = renderBackupView(proj, m); break;
+        default: html = renderDashboard(proj, m);
       }
+
+      const key = [state.activeRoute, state.activeProjectId, state.activeReport, state.editingCostItemId, state.editingExclusionId, state.editingProfileId].join("|");
+      patchContainer(container, html, key);
     }
 
     // ==================== VIEWS ====================
@@ -4310,7 +4372,7 @@ notify pgrst, 'reload schema';
 
       if (rep === "installments-impact") {
         lines.push(["Codigo", "Projeto", "Entrada_Valor", "Entrada_Pct", "Parcelas", "Valor_Parcela", "Prazo_Medio_Dias", "Custo_Financeiro", "Margem_Base_Pct", "Margem_Ajustada_Pct"].join(";"));
-        state.projects.forEach(p => {
+        [getActiveProject()].forEach(p => {
           const pm = computeProjectMetrics(p);
           const s = pm.installmentSim;
           lines.push([
@@ -4340,7 +4402,7 @@ notify pgrst, 'reload schema';
         });
       } else {
         lines.push(["Codigo", "Projeto", "Cliente", "CD_Orcado", "CD_Realizado", "Preco_Sugerido", "Preco_Fechado", "Margem_Bruta_Pct", "Margem_Contribuicao_Pct", "Margem_Liquida_Ajustada_Pct", "Ponto_Equilibrio"].join(";"));
-        state.projects.forEach(p => {
+        [getActiveProject()].forEach(p => {
           const pm = computeProjectMetrics(p);
           lines.push([
             p.code, p.name, p.client,
@@ -4390,9 +4452,9 @@ notify pgrst, 'reload schema';
       return `
         <div class="page-header">
           <div>
-            <h1 class="page-title">5. Configuração Supabase, Script SQL &amp; Backup JSON</h1>
+            <h1 class="page-title">5. Dados, Backup &amp; Cloud</h1>
             <p class="page-desc">
-              Cadastre a URL e a Anon/Publishable Key do seu projeto Supabase, copie o SQL refeito das tabelas com RLS e gerencie backups em JSON.
+              Gerencie a conexão com a nuvem, baixe backups em JSON e restaure os dados iniciais.
             </p>
           </div>
           <div class="actions-row no-print">
@@ -4402,37 +4464,25 @@ notify pgrst, 'reload schema';
           </div>
         </div>
 
-        <!-- CARD 1: CADASTRO DE CREDENCIAIS DO SUPABASE -->
+        <!-- CARD 1: CONEXÃO CLOUD (credenciais embutidas no código) -->
         <div class="card">
           <div class="card-header">
-            <h2 class="card-title"><span class="pill-step">SUPABASE</span> Cadastro das Credenciais do Servidor</h2>
+            <h2 class="card-title"><span class="pill-step">CLOUD</span> Conexão com a Nuvem (Supabase)</h2>
             ${statusBadge}
           </div>
-
-          <div class="form-grid">
-            <div class="field-box">
-              <label class="field-label" for="pageSbUrlInput">Project URL (SUPABASE_URL) <span class="field-unit">URL</span></label>
-              <input id="pageSbUrlInput" type="text" value="${escapeAttr(SbCloud.url || "")}" placeholder="https://seu-projeto.supabase.co" />
-              <div class="field-help"><strong>Onde encontrar:</strong> No painel do Supabase em <em>Project Settings &rarr; API &rarr; Project URL</em>.</div>
-            </div>
-
-            <div class="field-box">
-              <label class="field-label" for="pageSbKeyInput">Anon / Publishable Key <span class="field-unit">KEY</span></label>
-              <input id="pageSbKeyInput" type="password" value="${escapeAttr(SbCloud.anonKey || "")}" placeholder="eyJhbGci... ou sb_publishable_..." />
-              <div class="field-help"><strong>Onde encontrar:</strong> No painel do Supabase em <em>Project Settings &rarr; API &rarr; Project API keys</em> (<code>anon public</code> ou <code>publishable</code>).</div>
-            </div>
-          </div>
-
-          <div class="actions-row" style="margin-top:12px;">
-            <button type="button" class="btn btn-primary" onclick="saveSupabaseCredentialsFromBackupPage()">Salvar Credenciais Supabase</button>
-            <button type="button" class="btn btn-dark" onclick="openAuthModal()">Abrir Login / Cadastro</button>
+          <p class="muted" style="margin:0 0 10px 0;">Servidor já configurado. Entre com e-mail e senha para sincronizar seus projetos automaticamente.</p>
+          <div class="actions-row">
+            <button type="button" class="btn btn-dark" onclick="openAuthModal()">Entrar / Criar Conta</button>
             <button type="button" class="btn" onclick="pushStateToCloud(true)">Enviar Local &rarr; Nuvem</button>
             <button type="button" class="btn" onclick="pullStateFromCloud(true)">Baixar Nuvem &rarr; Local</button>
-            <button type="button" class="btn btn-danger btn-sm" onclick="clearSupabaseCredentials()">Limpar Credenciais</button>
+            <button type="button" class="btn btn-sm" onclick="manualPullAndSync()">Sincronizar Agora</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="logoutSupabase()">Sair</button>
           </div>
           <p id="pageSbFeedback" class="muted" style="margin:8px 0 0 0;font-weight:700;"></p>
         </div>
 
+        <!-- CARDS 2 e 3 (SQL e JSON): ocultos na tela; continuam no código e funcionais. Remova o atributo hidden para exibir. -->
+        <div hidden id="backupHiddenPanels">
         <!-- CARD 2: SCRIPT SQL COMPLETO PARA O SUPABASE -->
         <div class="card">
           <div class="card-header">
@@ -4467,6 +4517,7 @@ notify pgrst, 'reload schema';
           <div class="actions-row" style="margin-top:10px;">
             <button type="button" class="btn btn-dark" onclick="applyJSONFromTextarea()">Aplicar JSON no Aplicativo</button>
           </div>
+        </div>
         </div>
       `;
     }
@@ -4518,11 +4569,53 @@ notify pgrst, 'reload schema';
       });
     }
 
+    // Atalhos do manifest (?go=reports)
+    (function () {
+      const go = new URLSearchParams(location.search).get("go");
+      const valid = ["dashboard","projects-crud","cd-items","cd-summary","pct-profiles","pct-project","markup-sim","installments","scope-validity","reports","backup"];
+      if (go && valid.includes(go)) { state.activeRoute = go; }
+    })();
     window.addEventListener("resize", adjustSidebarFontSize);
     if (SbCloud.isReady()) {
       SbCloud.bootstrapSession(false);
     }
     renderAll();
+  
+    // ==================== PWA ====================
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("sw.js").then((reg) => {
+          reg.addEventListener("updatefound", () => {
+            const nw = reg.installing;
+            if (!nw) return;
+            nw.addEventListener("statechange", () => {
+              if (nw.state === "installed" && navigator.serviceWorker.controller) nw.postMessage("SKIP_WAITING");
+            });
+          });
+        }).catch((e) => console.warn("SW não registrado:", e));
+      });
+    }
+
+    let deferredInstallPrompt = null;
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const b = document.getElementById("btnInstallPwa");
+      if (b) b.hidden = false;
+    });
+    async function installPwa() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      const b = document.getElementById("btnInstallPwa");
+      if (b) b.hidden = true;
+    }
+    window.addEventListener("appinstalled", () => {
+      const b = document.getElementById("btnInstallPwa");
+      if (b) b.hidden = true;
+    });
+
   </script>
 </body>
 </html>
