@@ -1,6 +1,6 @@
 /* Service Worker — GSM Precificação & Margens
    Altere VERSION a cada publicação para forçar atualização do cache. */
-const VERSION = "v2.1.1";
+const VERSION = "v2.1.2";
 const CORE_CACHE = "gsm-core-" + VERSION;
 const RUNTIME_CACHE = "gsm-runtime-" + VERSION;
 
